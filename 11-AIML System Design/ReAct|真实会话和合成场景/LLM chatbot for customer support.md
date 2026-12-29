@@ -7,6 +7,8 @@
 - [Anti-Hallucination](Anti-Hallucination.md) — 幻觉的原因、三层防御（预防、检测、兜底）与量化评估。
 - [AI Agent Handoff](AI%20agent%20handoff.md) — 转人工的触发条件、流程、上下文交接、fallback 与数据追踪。
 
+**相关案例：** [Build a Chatbot to Help Merchants Sell Products](Build%20chatbot%20to%20help%20merchant%20sell%20products.md) — 面向顾客的导购 agent，重点是推荐与实时数据。
+
 ## 目录
 
 1. [面试题](#一面试题)
