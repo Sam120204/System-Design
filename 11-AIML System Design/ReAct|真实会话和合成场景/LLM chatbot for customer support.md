@@ -40,24 +40,11 @@
 
 ## 二、High-level Diagram
 
-![Customer Support Agent 系统设计图](images/customer-support-agent.webp)
+![Customer Support Agent 系统设计图](images/customer-support-agent.png)
 
-图中的实线是在线请求路径，虚线是写入日志的路径。下面是同一张架构图的文字版：
+可编辑源文件：[customer-support-agent.excalidraw](images/customer-support-agent.excalidraw)，可在 [excalidraw.com](https://excalidraw.com) 中打开。
 
-```mermaid
-flowchart LR
-    C[customer] --> API[Chat API / Auth]
-    API --> AL[agent loop]
-    AL --> CH[conversation history]
-    AL --> HS[human support]
-    AL --> RAG[RAG]
-    AL --> T[Tools]
-    T --> ACC[Account API]
-    T --> ORD[Order API]
-    C -.-> LOG[logging]
-    CH -.-> LOG
-    HS -.-> LOG
-```
+实线是在线请求路径，虚线是写入日志的路径。橙色是人，蓝色是 agent 主流程，绿色是检索与工具，紫色是日志。
 
 **一句话概括：** 用户消息经过鉴权进入 agent loop；agent 带着会话历史反复推理，用 RAG 查政策，用 Tools 查数据和执行操作；解决不了就转人工；全过程写入日志，用来评测和改进系统。
 
@@ -65,7 +52,7 @@ flowchart LR
 
 ### Business Goal
 
-> solve customer issue with lower cost
+> solve customer issues at lower cost
 
 这句话有两个条件：问题要**解决**，成本要**降低**。只看成本，最省钱的 bot 就是一个让用户找不到人工的 bot。所以指标分成两组：success metric 是要提升的，guardrail metric 是不能变差的。
 
@@ -84,10 +71,10 @@ flowchart LR
 | 指标 | 含义 | 防止什么问题 |
 | --- | --- | --- |
 | **CSAT** | Customer Satisfaction，会话结束后的满意度评分 | 省了钱但用户体验变差。填写率通常不高，样本有偏差 |
-| **Return purchases** | 用户**回来复购**（不是"退货"） | 伤害长期留存。它是滞后指标，A/B test 要留足观察时间 |
+| **Repeat purchases** | 用户**回来复购**。题目原文写作 return purchases，不是"退货" | 伤害长期留存。它是滞后指标，A/B test 要留足观察时间 |
 | **Error rate** | 出错比例：政策讲错、工具调错、操作了错误订单、API 失败 | 自动化带来错误操作 |
 
-Interview note 还要求控制订单成本，所以建议再加一项 **refund / shipping cost per order**。否则 bot 只要见人就退款，resolution rate 和 CSAT 都会很好看。
+Interview note 还要求控制订单成本，所以图中加了一项 **refund cost per order**，运费也可以一并统计。否则 bot 只要见人就退款，resolution rate 和 CSAT 都会很好看。
 
 ### Agent scope
 
@@ -282,7 +269,7 @@ Prompt 里还要写清楚有哪些工具、何时使用、参数是什么。把�
 
 ### 3. Locale-aware
 
-截图底部到这里被截断，以下是按字面含义的展开。Locale 是"语言 + 地区"，同一种语言在不同国家规则也不同：
+Locale 是"语言 + 地区"，同一种语言在不同国家规则也不同：
 
 - 政策：退货期限和消费者法规按国家区分，RAG 要按国家过滤。
 - 格式：货币、日期、地址。`03/04` 在美国是 3 月 4 日，在英国是 4 月 3 日。
