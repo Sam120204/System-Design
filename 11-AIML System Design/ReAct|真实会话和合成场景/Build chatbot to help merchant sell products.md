@@ -108,40 +108,41 @@
 
 可编辑源文件：[merchant-sales-agent-architecture.excalidraw](images/merchant-sales-agent-architecture.excalidraw)，下载后在 [excalidraw.com](https://excalidraw.com) 中打开即可修改。
 
-### 怎么读这张图
+**一句话概括：** 顾客消息经过鉴权进入 agent loop；agent 用 RAG 从商品目录找候选，用 Tools 查实时价格库存和加购物车；解决不了就转人工；全过程写入日志。
 
-| 颜色 | 含义 |
+### 怎么讲这张图
+
+实线是在线请求和数据访问，虚线是写日志。
+
+| 组件 | 做什么 |
 | --- | --- |
-| 蓝色 | Agent 的决策核心 |
-| 绿色 | Agent 能调用的工具 |
-| 红色 | 发给顾客前的检查 |
-| 橙色 | 商家的配置入口 |
-| 紫色虚线 | 异步路径：日志、评测、索引更新 |
+| **shopper** | 和 bot 对话的顾客 |
+| **Chat API / Auth** | 鉴权、限流，确定 `shop_id` 和 `user_id`；身份由服务端传入，不接受模型填写 |
+| **agent loop** | 识别意图，决定提问、检索、调用工具还是转人工；回复前核对商品、价格和政策 |
+| **memory** | 本次对话状态和长期偏好；实际是读写双向 |
+| **RAG → product catalog** | 从商品、FAQ、政策的索引中找候选 |
+| **Tools → price / stock API** | 回复前查询实时价格、库存和促销 |
+| **Tools → cart API** | 顾客确认后加购物车 |
+| **merchant** | 维护商品目录，也配置语气和规则 |
+| **human support** | 接手 agent 处理不了的会话 |
+| **logging** | 收集数据，用于评测和改进；agent loop 的工具调用记录也写到这里，图中省略了这条线 |
 
-### 在线路径（编号 1–7）
+**面试时重点强调：** product catalog 索引用来"**找得到**"，price / stock API 用来"**说得对**"。索引允许短暂过期，展示的价格和库存不允许。
 
-1. **顾客发消息。** Chat API 验证身份，确定 `shop_id` 和 `user_id`。未登录顾客使用匿名会话 ID。
-2. **进入 agent loop。** 身份由服务端传入，不接受模型填写。
-3. **读取 memory。** 取出本次对话状态和长期偏好，同时加载商家配置。
-4. **调用 Tools。** 用 product search 找候选，用 recommender 过滤和排序。
-5. **Live check。** 对排在前面的几个商品查询实时价格、库存和促销。
-6. **生成回复并检查。** Response guard 核对商品 ID、价格、库存和政策说法。
-7. **返回顾客。** 商品卡片由程序渲染，模型只写推荐理由。
+**被问到再展开的细节**（不用一开始就画）：
 
-### 数据更新路径
+- 商家改商品后怎么更新索引？商品数据库 → CDC → 清洗并生成 embedding → 更新索引。
 
-- 商家在 console 修改商品 → 写入 commerce platform（唯一的数据源）→ CDC 发出变更事件 → offline pipeline 清洗、生成 embedding → 更新 search index 和 strategy tree。
-- 商家修改语气和规则 → 写入 merchant config → 后续对话读取。
-
-> **CDC**（Change Data Capture）：监听数据库的变更，把每次修改作为事件发送给下游。
-
-这张图最重要的设计是：**左下的索引用来"找得到"，右下的 commerce platform 用来"说得对"。** 索引允许短暂过期，价格和库存不允许。
+  > **CDC**（Change Data Capture）：监听数据库的变更，把每次修改作为事件发送给下游。
+- 推荐在哪里做？在 RAG 之后过滤和排序，见[第七节](#七商品推荐系统)。
+- 怎么防止说错价格？价格由程序渲染，发送前再核对一次，见[第九节](#九常见故障与排查)。
 
 ## 五、一轮对话怎么走
 
-![一轮对话的流程图](images/merchant-sales-agent-turn-flow.png)
-
-可编辑源文件：[merchant-sales-agent-turn-flow.excalidraw](images/merchant-sales-agent-turn-flow.excalidraw)
+```text
+理解意图 → 信息够吗？→ 检索 → 过滤排序 → 查实时价格库存 → 回复 → 确认后加购物车
+              └ 不够：问一个问题
+```
 
 ### 三个关键判断
 
