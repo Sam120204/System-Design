@@ -2,6 +2,10 @@
 
 *DoorDash, Meta*
 
+## 专题笔记
+
+- [Anti-Hallucination](Anti-Hallucination.md) — 幻觉的原因、三层防御（预防、检测、兜底）与量化评估。
+
 ## 目录
 
 1. [面试题](#一面试题)
