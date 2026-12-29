@@ -5,6 +5,7 @@
 ## 专题笔记
 
 - [Anti-Hallucination](Anti-Hallucination.md) — 幻觉的原因、三层防御（预防、检测、兜底）与量化评估。
+- [AI Agent Handoff](AI%20agent%20handoff.md) — 转人工的触发条件、流程、上下文交接、fallback 与数据追踪。
 
 ## 目录
 

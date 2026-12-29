@@ -321,7 +321,7 @@ the exact source that supports it.
 
 ### 6.4 Handoff to Human
 
-重新生成后仍不通过，或涉及退款金额、赔付这类高风险承诺又无法确认时，直接转人工。交接内容和无人可接时的 fallback，见 [Escalation Policy](LLM%20chatbot%20for%20customer%20support.md#八escalation-policy)。
+重新生成后仍不通过，或涉及退款金额、赔付这类高风险承诺又无法确认时，直接转人工。交接内容和无人可接时的 fallback，见 [AI Agent Handoff](AI%20agent%20handoff.md)。
 
 ## 七、高风险内容的专项防护
 
