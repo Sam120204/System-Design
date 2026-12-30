@@ -6,7 +6,7 @@
 
 - [Source-grounding](Source-grounding.md) — 引用为什么不等于没有幻觉，七种方案的实现、成本和组合方式。
 - [RAG vs Long Context](RAG%20vs%20Long%20Context.md) — 路由选择、来源矛盾、Speculative RAG 打分细节和 prompt injection 防御。
-- [Evaluation](Evaluation.md) — Offline / online eval、LLM Judge 校准、A/B test 和数据飞轮。
+- [Evaluation](Evaluation.md) — Offline / online eval、LLM Judge 校准、A/B test 和 data flywheel。
 
 **一句话概括：** 用户上传自己的资料，系统只依据这些资料回答问题并给出引用，还能把资料变成一段两位 AI 主持人的播客。核心是 **source grounding**：每句话都能追溯到原文的具体位置。
 
@@ -37,7 +37,7 @@
 
 和普通 chatbot 的区别：它是一个**闭卷系统**，只能用用户上传的内容回答。资料里没有的，就要说没有。
 
-题目描述里写的是"零幻觉"，但没有系统能保证这一点。可衡量的目标是成功指标中的**幻觉率 < 1%**，面试时应当主动说明。
+题目描述里写的是"零幻觉"，但没有系统能保证这一点。可衡量的目标是成功指标中的**hallucination rate < 1%**，面试时应当主动说明。
 
 ## 二、High-level Diagram
 
@@ -85,7 +85,7 @@
 两个容易误读的指标：
 
 - **追问变多不一定是好事。** 可能是用户感兴趣，也可能是第一次没答好。要区分"深入追问"和"换个说法重问"。
-- **引用点击率不能单独代表信任。** 点击也可能是因为怀疑。要和"引用是否正确"一起看。
+- **Citation click-through 不能单独代表信任。** 点击也可能是因为怀疑。要和"引用是否正确"一起看。
 
 ### Functional requirements
 
@@ -517,7 +517,7 @@ Golden set 要包含：资料中没有答案的问题、互相矛盾的来源、
 
 ### Online eval
 
-A/B test 看周活跃使用、音频完播率、引用点击率和用户反馈，同时监控幻觉率、延迟和成本。
+A/B test 看 weekly engaged users、audio completion rate、citation click-through 和用户反馈，同时监控 hallucination rate、latency 和 cost。
 
 ### Iteration
 
@@ -599,7 +599,7 @@ A/B test 看周活跃使用、音频完播率、引用点击率和用户反馈�
 
 ### 面试速答
 
-> 系统有三条路径。上传时做版面解析，每个 chunk 带上页码和坐标。问答时，小 notebook 用 long context 加 prefix caching，大的用 hybrid search 加重排；模型只能输出检索到的 chunk ID，后端验证后映射到 PDF 位置，没有依据就拒答。播客分两步，先由 LLM 写带来源的剧本，检查事实后再并行 TTS。每个 notebook 独立隔离，问答和音频用不同的 GPU 队列。最后用 faithfulness 和引用准确率评测，持续改进。
+> 系统有三条路径。上传时做版面解析，每个 chunk 带上页码和坐标。问答时，小 notebook 用 long context 加 prefix caching，大的用 hybrid search 加重排；模型只能输出检索到的 chunk ID，后端验证后映射到 PDF 位置，没有依据就拒答。播客分两步，先由 LLM 写带来源的剧本，检查事实后再并行 TTS。每个 notebook 独立隔离，问答和音频用不同的 GPU 队列。最后用 faithfulness 和 citation accuracy 评测，持续改进。
 
 ## 附录：题目原文
 

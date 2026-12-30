@@ -372,7 +372,7 @@ User:
 
 **问：RAG 还是 long context？**
 
-> 两者结合。来源放得进 context，就整篇放入并用 context caching，适合对比和全局推理；放不下或只问局部事实，就用 RAG，小块检索、大块阅读。对比几篇时先找文档再读全文，总结全部时用 map-reduce。RAG 的弱点是漏检，long context 的弱点是成本、首 token 延迟和中间信息被忽略。
+> 两者结合。来源放得进 context，就整篇放入并用 context caching，适合对比和全局推理；放不下或只问局部事实，就用 RAG，小块检索、大块阅读。对比几篇时先找文档再读全文，总结全部时用 map-reduce。RAG 的弱点是漏检，long context 的弱点是 cost、TTFT 和 lost in the middle。
 
 **问：来源矛盾怎么办？**
 

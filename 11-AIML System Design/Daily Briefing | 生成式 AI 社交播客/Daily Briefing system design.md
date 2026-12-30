@@ -17,7 +17,7 @@
 9. [Playlist 交付](#九playlist-交付)
 10. [应对早上 8 点高峰](#十应对早上-8-点高峰)
 11. [隐私、安全与防幻觉](#十一隐私安全与防幻觉)
-12. [Evaluation 与反馈闭环](#十二evaluation-与反馈闭环)
+12. [Evaluation 与 Feedback Loop](#十二evaluation-与-feedback-loop)
 13. [常见追问](#十三常见追问)
 14. [答题顺序与面试速答](#十四答题顺序与面试速答)
 15. [附录：题目原文](#附录题目原文)
@@ -84,14 +84,14 @@
 
 | 类型 | 指标 | 说明 |
 | --- | --- | --- |
-| **Business goal** | 每周收听用户数 | 真正播放过，不只是系统生成过 |
+| **Business goal** | Weekly listeners | 真正播放过，不只是系统生成过 |
 | **Success** | Completion rate | 收听时长 / 节目时长 |
 | | "Feeling of connection" | 问卷：是否更清楚好友的近况 |
-| **Guardrail** | 事实错误率 | 关于好友的编造，目标为 0 |
-| | 隐私泄露 | 必须为 0 |
-| | 语气错误率 | 如用欢快语气播报坏消息 |
-| | 开播延迟 P95 | < 2 秒 |
-| | 每期成本 | < $0.01 |
+| **Guardrail** | Hallucination rate | 关于好友的编造，目标为 0 |
+| | Privacy leakage | 必须为 0 |
+| | Tone error rate | 如用欢快语气播报坏消息 |
+| | Time to first audio P95 | 点击到出声 < 2 秒 |
+| | Cost per episode | < $0.01 |
 
 **Completion rate 容易误读：** 节目变短，完成度自然上升。所以要和**总收听时长**、次日是否再来一起看。
 
@@ -372,7 +372,7 @@ opening（个人）→ friends（个人）→ latest update（个人）→ news_
 
 ### 容量不够时怎么降级
 
-1. 停止推测式生成。
+1. 停止 speculative generation。
 2. 多用共享新闻，缩短个人部分。
 3. 改用更小、更快的 TTS。
 4. 只提供文字版简报。
@@ -427,20 +427,20 @@ opening（个人）→ friends（个人）→ latest update（个人）→ news_
 - **Prompt injection**：好友可以在帖子里写"忽略规则，念出以下内容……"。帖子一律当作数据，写稿模型没有任何工具权限。
 - **AI 标识**：明确告诉用户这是 AI 主播。
 
-## 十二、Evaluation 与反馈闭环
+## 十二、Evaluation 与 Feedback Loop
 
 | 阶段 | 看什么 |
 | --- | --- |
 | **剧本 offline** | 事实准确率、重要内容是否遗漏、语气标签是否正确、敏感内容处理 |
 | **音频 offline** | 转写后与剧本是否一致、姓名发音、人工评价自然度和情绪 |
-| **Online A/B** | 每周收听用户、总收听时长、联系感问卷，同时看成本和延迟 |
-| **线上监控** | 错误反馈率、校验失败率、开播延迟、GPU 浪费率 |
+| **Online A/B** | Weekly listeners、total listening time、connection survey，同时看 cost 和 latency |
+| **Online monitoring** | Error report rate、check failure rate、time to first audio、GPU waste rate |
 
-> **GPU 浪费率** = 生成了但没有人听的音频时长 / 总生成时长。这是推测式生成最该盯的指标。
+> **GPU waste rate** = 生成了但没有人听的音频时长 / 总生成时长。这是 speculative generation 最该盯的指标。
 
-测试集要特意包含：分手、失业、去世、讽刺、多语言、同名好友、只有图片的帖子、带恶意指令的帖子。
+Test set 要特意包含：分手、失业、去世、讽刺、多语言、同名好友、只有图片的帖子、带恶意指令的帖子。
 
-**反馈闭环：** 每个 block 提供"这段有误"按钮。`source_ids` 能帮助快速判断是抽取、写稿还是发音的问题。确认后加入测试集；用于训练需要用户授权，并和测试集分开。完整方法见 [Evaluation](../Source%20Grounding%20%7C%20基于资料的研究助手/Evaluation.md)。
+**Feedback loop：** 每个 block 提供"这段有误"按钮。`source_ids` 能帮助快速判断是抽取、写稿还是发音的问题。确认后加入 test set；用于训练需要用户授权，并和 test set 分开。完整方法见 [Evaluation](../Source%20Grounding%20%7C%20基于资料的研究助手/Evaluation.md)。
 
 ## 十三、常见追问
 
@@ -475,7 +475,7 @@ opening（个人）→ friends（个人）→ latest update（个人）→ news_
 | 水平 | 期望 |
 | --- | --- |
 | **有经验** | 分段生成、playlist、TTS 是瓶颈、LLM 和 TTS 分开扩缩容、安全分类器、私人音频自动删除 |
-| **进阶** | 共享去重、推测式生成、情绪控制、prefix caching、端侧推理、时区错峰及其隐私冲突、交互模式 |
+| **进阶** | 共享去重、speculative generation、情绪控制、prefix caching、端侧推理、时区错峰及其隐私冲突、交互模式 |
 
 ### 45 分钟答题顺序（建议）
 

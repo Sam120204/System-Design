@@ -2,7 +2,7 @@
 
 [返回 NotebookLM 案例总览](NotebookLM%20system%20design.md)
 
-**一句话概括：** 先用 offline eval 确认改动在测试集上更好，再用 A/B test 确认真实用户也受益，上线后持续收集失败案例，回头改进系统。检索和生成要**分开评估**，否则不知道该修哪里。
+**一句话概括：** 先用 offline eval 确认改动在 test set 上更好，再用 A/B test 确认真实用户也受益，上线后持续收集 failure cases，回头改进系统。检索和生成要**分开评估**，否则不知道该修哪里。
 
 通用的 RAG 指标定义和 dashboard 见 [RAG Eval](../FAQ%20LLM/RAG%20Eval.md)。本文侧重**基于用户资料回答**的产品。
 
@@ -11,7 +11,7 @@
 1. [整体框架](#一整体框架)
 2. [Offline Eval](#二offline-eval)
 3. [Online Eval](#三online-eval)
-4. [Trajectory 和数据飞轮](#四trajectory-和数据飞轮)
+4. [Trajectory 和 Data Flywheel](#四trajectory-和-data-flywheel)
 5. [面试速答](#五面试速答)
 
 ## 一、整体框架
@@ -22,11 +22,11 @@
 
 | 环节 | 回答什么问题 | 什么时候跑 |
 | --- | --- | --- |
-| **Offline eval** | 新方案在测试集上是否更好 | 每次改动后 |
+| **Offline eval** | 新方案在 test set 上是否更好 | 每次改动后 |
 | **Online eval** | 新方案对真实用户是否更好 | 上线前 A/B test，上线后持续抽样 |
-| **数据飞轮** | 怎么用线上数据改进检索、生成和路由 | 持续收集，定期分析和训练 |
+| **Data flywheel** | 怎么用线上数据改进检索、生成和路由 | 持续收集，定期分析和训练 |
 
-图中最容易做错的一点：**进了测试集的样本，不能再用来训练。** 否则分数上涨只说明模型见过答案。拆分要按 notebook 或文档，而不是按问题，因为同一份年报的两个问题会共享内容。
+图中最容易做错的一点：**进了 test set 的样本，不能再用来训练。** 否则就是 **data leakage**：分数上涨只说明模型见过答案。拆分要按 notebook 或文档，而不是按问题，因为同一份年报的两个问题会共享内容。
 
 ## 二、Offline Eval
 
@@ -42,7 +42,7 @@ RAG 有两个独立的失败点：
 | 层 | 输入 | 看什么 |
 | --- | --- | --- |
 | **Retrieval eval** | 问题 | 检索器找得对不对 |
-| **Generation eval** | 问题 + **人工给定的正确 context** | LLM 用得好不好 |
+| **Generation eval** | 问题 + **人工给定的正确 context（gold context）** | LLM 用得好不好 |
 | **End-to-end eval** | 问题，走完整流程 | 用户最终看到的质量 |
 
 三层结合起来，就能定位问题：
@@ -54,7 +54,7 @@ RAG 有两个独立的失败点：
 | ❌ | ❌ | 先修检索，再看生成 |
 | ✅ | ✅，但端到端差 | 中间环节：context 噪声太多、被截断、顺序不好、引用映射出错 |
 
-**常见失败模式**，建测试集和分析线上失败都按这几类覆盖：
+**常见 failure modes**，建 test set 和分析线上失败都按这几类覆盖：
 
 - 问题和文档用词差距大，没检索到。
 - Chunk 切得不好，找到错误的段落。
@@ -70,7 +70,7 @@ RAG 有两个独立的失败点：
 
 NotebookLM 是文档研究助手，目标是 **faithfulness**。年报里某个数字印错了，如实转述并标出引用就算对；用模型自己的知识去"纠正"反而算错。系统可以提示两份来源之间的矛盾，判断交给用户，见 [来源矛盾的处理](RAG%20vs%20Long%20Context.md#二两份来源相互矛盾怎么办)。
 
-### 2.3 构建评估集
+### 2.3 构建 eval set
 
 这是最费力也最关键的一步。
 
@@ -122,7 +122,7 @@ NotebookLM 是文档研究助手，目标是 **faithfulness**。年报里某个�
 | **Correctness** | 和标准答案是否一致 | LLM-as-judge + 关键数字匹配 |
 | **Completeness** | 覆盖了多少答案要点 | 逐条对比 |
 | **Relevance** | 是否回答了问题 | LLM-as-judge |
-| **拒答准确率** | 该拒的拒了吗，不该拒的误拒了吗 | 两个方向分开统计 |
+| **Refusal accuracy** | 该拒的拒了吗，不该拒的有没有误拒（over-refusal） | 两个方向分开统计 |
 
 > **NLI**（Natural Language Inference）：判断一段前提是否支持一句话。
 >
@@ -134,7 +134,7 @@ NotebookLM 是文档研究助手，目标是 **faithfulness**。年报里某个�
 - **Hallucination rate 有两种分母。** 按句子算，和按"含幻觉的回答"算，数字差别很大。10 句里错 1 句，按句子是 10%，按回答是 100%。报告时要写清楚是哪一种。
 - **只看 citation accuracy 会漏问题。** 模型少写引用，准确率反而变高，所以要和 coverage 一起看。
 
-工具上，RAGAS（开源 RAG 评估库）实现了其中不少指标；Langfuse、Braintrust 这类平台用来管理测试集、跑实验和对比版本。
+工具上，RAGAS（开源 RAG 评估库）实现了其中不少指标；Langfuse、Braintrust 这类平台用来管理 test set、跑实验和对比版本。
 
 ### 2.5 LLM-as-judge
 
@@ -177,7 +177,7 @@ Output JSON only:
 - **先写理由再打分**，便于人工复核，通常也更稳定。
 - **明确按来源判断**，否则 Judge 会给"事实正确但来源里没有"的内容打高分。
 - **拒答单独分类。** 如果拒答直接给 faithfulness 满分，一个什么都不答的系统也能拿高分。
-- **引用准确率不让 Judge 打整体分**，交给 NLI 逐句查。
+- **Citation accuracy 不让 Judge 打整体分**，交给 NLI 逐句查。
 - **Judge 和被评估的模型不同**，最好更强，因为模型可能偏向自己的输出。
 - 升级 Judge 模型或修改评分 prompt 后，新旧分数不能直接比较，要把 baseline 重跑一遍。
 
@@ -194,7 +194,7 @@ NLI 模型同样要用人工标注校准，中文资料尤其要单独测。
 
 ### 2.7 运行节奏
 
-每次改动都跑评估集，和上一版对比。以下数字都是示例：
+每次改动都跑 eval set，和上一版对比。以下数字都是示例：
 
 | 改动 | 结果 | 怎么看 |
 | --- | --- | --- |
@@ -203,17 +203,17 @@ NLI 模型同样要用人工标注校准，中文资料尤其要单独测。
 
 三个陷阱：
 
-- **噪声。** 200 道题上，如果每题只有命中和没命中两种结果，0.82 的 95% 置信区间约为 ±5 个百分点。所以 0.82 → 0.87 单看两个平均值并不能下结论。应当**逐题配对比较**：同一道题新旧版本各是什么结果，再算差值的置信区间。
+- **噪声。** 200 道题上，如果每题只有命中和没命中两种结果，0.82 的 95% confidence interval（CI）约为 ±5 个百分点。所以 0.82 → 0.87 单看两个平均值并不能下结论。应当**逐题配对比较（paired comparison）**：同一道题新旧版本各是什么结果，再算差值的 CI。
 - **换 chunk 大小后，Recall@5 不公平。** chunk 变大，前 5 个自然覆盖更多内容。应当固定 **context 的 token 总量** 再比较。
 - **平均分掩盖退化。** 总分持平时，表格题可能正在变差，所以要按题型分组看。
 
-此外，留一份平时不看的 **holdout set**，只在重要版本上使用。反复对着同一份测试集调参，最后也会过拟合。
+此外，留一份平时不看的 **holdout set**，只在重要版本上使用。反复对着同一份 test set 调参，最后也会 overfit。
 
 ## 三、Online Eval
 
 ### 3.1 为什么还要线上评估
 
-- 测试集不代表真实的问题分布。
+- Test set 不代表真实的问题分布。
 - 用户感知和自动指标不完全相关。
 - 延迟会改变用户行为，快但略差的方案可能更受欢迎。
 
@@ -223,43 +223,68 @@ NLI 模型同样要用人工标注校准，中文资料尤其要单独测。
 
 | 类型 | 指标 | 说明 |
 | --- | --- | --- |
-| **North Star** | 周活跃 notebook 数 | 本周有提问或收听的 notebook，两周实验内能测出变化 |
-| **Success** | 追问轮数 | 和重新提问率一起看，轮数多也可能是没答好 |
-| | Audio 完播率 | 生成的音频被听完的比例 |
-| | 引用点击率 | 用户在核对原文，可能出于信任，也可能出于怀疑 |
-| | 👍 率、重新提问率 | 重新提问率越高越差 |
-| **Guardrail** | 幻觉率 | 线上抽样，用 Judge 和 NLI 评估 |
-| | 音频内容准确性 | 对音频脚本跑同一套 faithfulness 评估 |
-| | TTFT P95 | 首 token 延迟，流式输出时用户最先感知 |
-| | 错误率、单次查询成本 | 成本按题型看，少数综合题可能占掉大部分 |
+| **North Star** | Weekly active notebooks | 本周有提问或收听的 notebook，两周实验内能测出变化 |
+| **Success** | Follow-up turns | 追问轮数，和 rephrase rate 一起看，轮数多也可能是没答好 |
+| | Audio completion rate | 生成的音频被听完的比例 |
+| | Citation click-through rate | 用户在核对原文，可能出于信任，也可能出于怀疑 |
+| | 👍 rate、rephrase rate | Rephrase rate 是换个说法重问的比例，越高越差 |
+| **Guardrail** | Hallucination rate | 线上抽样，用 Judge 和 NLI 评估 |
+| | Audio script faithfulness | 对音频脚本跑同一套 faithfulness 评估 |
+| | TTFT P95 | Time to first token，流式输出时用户最先感知 |
+| | Error rate、cost per query | 成本按题型看，少数综合题可能占掉大部分 |
 
 > **Audio Overview**：NotebookLM 把来源生成一段两位主持人对谈的音频。
 
-**North Star 的取舍：** [总览笔记](NotebookLM%20system%20design.md#三目标指标与需求)用的是 **weekly engaged users**，这里用的是周活跃 notebook 数。后者更贴近"资料越放越多"的逻辑，但用户把一个 notebook 拆成三个也会让它上涨，所以要和周活跃用户数一起看。面试时选一个并说明理由即可。
+**North Star 的取舍：** [总览笔记](NotebookLM%20system%20design.md#三目标指标与需求)用的是 **weekly engaged users**，这里用的是 **weekly active notebooks**。后者更贴近"资料越放越多"的逻辑，但用户把一个 notebook 拆成三个也会让它上涨，所以要和 weekly active users 一起看。面试时选一个并说明理由即可。
 
 ### 3.3 A/B test 设计
 
-| 要点 | 做法 |
-| --- | --- |
-| **分组** | 按用户随机分组，同一用户始终看到同一版本 |
-| **共享 notebook** | 协作者可能分在不同组，互相影响；这类用户按团队或 notebook 整体分组，或单独分析 |
-| **放量** | 1% → 5% → 50%，出问题及时回滚 |
-| **样本量** | 实验前按想检测的最小变化计算 |
-| **分析单位** | 先汇总到每个用户再比较，因为同一用户的多次请求不独立 |
-| **时长** | 稳定放量后两周以上，覆盖周末，也让新鲜感过去 |
-| **决策规则** | 实验前写好主指标、护栏和停止条件，不要看到显著就提前停 |
+A/B test 要回答的是：**指标的变化，是新方案带来的，还是碰巧？** 下面每一条都在排除一种误判。
 
-**样本量的直觉：** 👍 率从 60% 到 62%（每个用户算一次，95% 置信度、80% power），每组约需 **9,300** 个有评价的用户。大多数人不点 👍，实际需要的用户要多很多。幻觉率本来就低，更难靠 A/B test 测出变化，所以主要靠 offline 把关。
+| 要点 | 做法 | 不这样做会怎样 |
+| --- | --- | --- |
+| **Randomization unit** | 按 user 随机分组，同一用户始终看到同一版本 | 按 request 分，同一个人时好时坏，分不清是哪个版本的效果 |
+| **Interference** | 共享 notebook 的协作者整体分到同一组，或单独分析 | 对照组的人看到了新版本的回答，差异被冲淡 |
+| **Ramp-up** | 1% → 5% → 50%，出问题就 rollback | 一次全量，bug 会影响所有人 |
+| **Sample size** | 实验前按 **MDE** 计算 | 人太少，真实的提升也看不出来 |
+| **Analysis unit** | 先汇总到每个 user，再比较两组 | 重度用户的几百次请求被当成几百个独立样本，误报显著 |
+| **Duration** | 50/50 之后跑两周以上 | 受 weekday / weekend 差异和 **novelty effect** 影响 |
+| **Decision rule** | 实验前写好 primary metric、guardrails 和 stopping rule | 每天看结果，一显著就停，false positive 会大增 |
+
+> - **MDE**（Minimum Detectable Effect）：你希望实验能检测到的最小变化。
+> - **Novelty effect**：用户因为新鲜而多用几天，不代表长期效果。
+> - **Statistical significance**：如果两个版本其实没有差别，看到这么大的差异会很少见。
+
+**Ramp-up 和测效果是两件事。** 1% 和 5% 阶段主要看有没有出事，如 error rate、latency；真正比较效果，用的是 50/50 稳定之后的数据。
+
+**为什么 analysis unit 要和 randomization unit 一致？** 例如 A 组有 1,000 人，其中一人提问 500 次且每次都点 👍。按 request 算，这一个人就能拉高整组的 👍 rate；先算出每个人自己的 👍 rate 再平均，他只算一票。
+
+**为什么不能提前停（peeking）？** 指标每天都会随机波动。连续看 14 天，只要有一天碰巧显著就宣布成功，false positive 的概率会从 5% 升到约 20%（按每天新增数据量相同模拟）。确实需要中途查看，就用 sequential testing 这类专门的方法。Guardrail 变差时可以随时停，那是为了止损。
+
+**Sample size 的直觉**
+
+| 设定 | 值 |
+| --- | --- |
+| Baseline 👍 rate | 60% |
+| 想检测到的变化（MDE） | +2pp，即 62% |
+| Confidence level | 95%：没有差别时，误判为有差别的概率约 5% |
+| Power | 80%：真有 2pp 差别时，有 80% 的概率能发现 |
+| **每组需要** | **约 9,300 个评过分的 user** |
+
+如果只有 15% 的用户会点 👍 / 👎（假设），每组实际需要约 9,300 ÷ 15% ≈ **62,000** 个用户。
+
+- MDE 减半，sample size 约变成 **4 倍**。所以不要追求检测很小的变化。
+- Hallucination rate 本来就低，而且只能抽样评估，A/B test 很难测出它的小变化。所以它主要靠 **offline eval 把关**，线上只当作 guardrail 监控。
 
 ### 3.4 示例实验
 
-数字都是示例，并假设差异都达到统计显著。
+数字都是示例，并假设差异都 statistically significant。
 
 | 改动 | Offline | A/B 结果 | 决策 |
 | --- | --- | --- | --- |
-| **换 Reranker** | NDCG +5% | 延迟 +30ms，👍 率 +2pp，重新提问率 −3pp | **上线**：质量提升明显，延迟可接受 |
-| **加 Verifier Mode**（再调一次 LLM 审查依据） | 幻觉率 −40% | 延迟 +800ms，👍 率 +1pp，周活跃 −2% | **暂缓全量**：先优化延迟，或只对高风险请求开启 |
-| **默认展开引用** | 无（UI 改动） | 引用点击率 +15%，信任调研分 +8%，👍 率持平 | **上线**：依据是信任分上升 |
+| **换 Reranker** | NDCG +5% | Latency +30ms，👍 rate +2pp，rephrase rate −3pp | **上线**：质量提升明显，延迟可接受 |
+| **加 Verifier Mode**（再调一次 LLM 审查依据） | Hallucination rate −40% | Latency +800ms，👍 rate +1pp，weekly active notebooks −2% | **暂缓全量**：先优化延迟，或只对高风险请求开启 |
+| **默认展开引用** | 无（UI 改动） | Citation CTR +15%，trust survey score +8%，👍 rate 持平 | **上线**：依据是信任分上升 |
 
 第三个实验要小心：引用默认展开后，点击率上升有一部分只是因为更显眼，**不能单独作为成功的证据**。
 
@@ -267,16 +292,16 @@ NLI 模型同样要用人工标注校准，中文资料尤其要单独测。
 
 ### 3.5 上线后持续监控
 
-每天抽样一部分请求，跑 Judge 和 NLI，跟踪 faithfulness 和幻觉率。同时看几个能提前暴露问题的信号：
+每天抽样一部分请求，跑 Judge 和 NLI，跟踪 faithfulness 和 hallucination rate。同时看几个能提前暴露问题的信号：
 
-- **Reranker 分数分布**：用户上传的文档类型变了，分布会漂移。
-- **引用验证失败率**
-- **拒答率**：突然上升往往是检索或解析出了问题。
-- **用户放弃率**
+- **Reranker score distribution**：用户上传的文档类型变了，会出现 distribution drift。
+- **Citation verification failure rate**
+- **Refusal rate**：突然上升往往是检索或解析出了问题。
+- **Abandonment rate**
 
-抽样要**随机样本和高风险样本分开**：随机样本用来估计整体比例，高风险样本（👎、验证失败）用来找问题。混在一起算，幻觉率会偏高。
+抽样要**随机样本和高风险样本分开**：随机样本用来估计整体比例，高风险样本（👎、验证失败）用来找问题。混在一起算，hallucination rate 会偏高。
 
-## 四、Trajectory 和数据飞轮
+## 四、Trajectory 和 Data Flywheel
 
 > **Trajectory**（轨迹）：一次请求从提问、检索、生成到用户反馈的完整记录。
 
@@ -308,7 +333,7 @@ NLI 模型同样要用人工标注校准，中文资料尤其要单独测。
 - 文档改过之后，旧回答的引用要能指回当时的版本。
 - 不知道回答由哪个模型、prompt 和索引生成，就无法回放和对比。
 
-**隐私：** 问题和回答本身也可能包含私人内容。日志默认只存 ID、分数和指标；保存原文用于评估或训练，要有用户授权、做脱敏，并能按用户要求删除，包括从测试集和训练集中删除。上面的例子是**已授权**的完整记录。
+**隐私：** 问题和回答本身也可能包含私人内容。日志默认只存 ID、分数和指标；保存原文用于评估或训练，要有用户授权、做脱敏，并能按用户要求删除，包括从 test set 和 training set 中删除。上面的例子是**已授权**的完整记录。
 
 ### 4.2 用户信号
 
@@ -324,7 +349,7 @@ NLI 模型同样要用人工标注校准，中文资料尤其要单独测。
 
 "切换到别的工具"通常看不到，因为产品只知道用户离开了，不知道去了哪里。可以用"离开后短时间内没有回来"近似。
 
-**👍 不等于回答正确。** 用户可能没发现错误。所以 👍 的回答也要通过引用验证，才能当作正样本。
+**👍 不等于回答正确。** 用户可能没发现错误。所以 👍 的回答也要通过引用验证，才能当作 positive sample。
 
 ### 4.3 怎么改进系统
 
@@ -332,8 +357,8 @@ NLI 模型同样要用人工标注校准，中文资料尤其要单独测。
 
 > **Reranker**：对候选段落逐个打相关性分，重新排序，只把靠前的交给 LLM。
 
-- **正样本**：满意的回答里被引用、且通过引用验证的段落。
-- **负样本要小心**：检索到却没被引用的段落不一定无关，可能只是 LLM 没用上（**假负例**）。只拿当前 reranker 排得低的段落当负样本，新模型学到的只是旧模型的偏好。负样本要抽样，用 Judge 或人工确认。
+- **Positive samples（正样本）**：满意的回答里被引用、且通过引用验证的段落。
+- **Negative samples（负样本）要小心**：检索到却没被引用的段落不一定无关，可能只是 LLM 没用上（**false negative**）。只拿当前 reranker 排得低的段落当 negative，新模型学到的只是旧模型的偏好。Negatives 要抽样，用 Judge 或人工确认。
 
 **改进生成：DPO**
 
@@ -354,9 +379,9 @@ NLI 模型同样要用人工标注校准，中文资料尤其要单独测。
 
 难点是只能看到**被选中**的那个模型的结果。办法是留一小部分流量随机路由，并记录每个选择的概率，用于之后的无偏估计。也可以离线让两个模型回答同一批题，再由 Judge 比较，不影响用户。
 
-**发现新的失败模式**
+**发现新的 failure modes**
 
-定期把 👎 的回答聚类，按 2.1 的失败模式归类，可以先由 LLM 初步分类。例如发现表格题失败率特别高，就修表格解析，并把一部分样本加进测试集。
+定期把 👎 的回答聚类，按 2.1 的 failure modes 归类，可以先由 LLM 初步分类。例如发现表格题失败率特别高，就修表格解析，并把一部分样本加进 test set。
 
 **处理"引用错了"的反馈**
 
@@ -366,18 +391,19 @@ NLI 模型同样要用人工标注校准，中文资料尤其要单独测。
 | 检索到了正确段落，却引了另一段 | 引用生成或映射 |
 | 正确段落根本没检索到 | 检索 |
 
-流程：标记 → 自动复查 → 确认 → **分配到测试集或训练集，二选一**。单个用户的反馈不能直接改变系统行为，防止恶意反馈。
+流程：标记 → 自动复查 → 确认 → **分配到 test set 或 training set，二选一**。单个用户的反馈不能直接改变系统行为，防止恶意反馈。
 
 ## 五、面试速答
 
 **问：怎么评估这个系统？**
 
-> 分三步。Offline 用 200 到 500 条 golden set，检索和生成分开评：检索看 Recall 和 NDCG，生成看 faithfulness、引用准确率和拒答准确率。通过后做 A/B test，主指标是周活跃 notebook，护栏是幻觉率、首 token 延迟和成本。上线后每天抽样监控，把失败案例加回测试集，形成闭环。
+> 分三步。**Offline eval** 用 200 到 500 条 golden set，retrieval 和 generation 分开评：retrieval 看 Recall@k 和 NDCG，generation 看 faithfulness、citation accuracy 和 refusal accuracy。通过后做 **A/B test**，primary metric 是 weekly active notebooks，guardrails 是 hallucination rate、TTFT 和 cost per query。上线后做 **online monitoring**，每天抽样，把 failure cases 加回 test set，形成 data flywheel。
 
 **常见追问：**
 
-- **回答错了，怎么知道是哪里的问题？** 直接给模型正确的 context。这样答对了，就是检索的问题；仍然答错，就是生成的问题。
-- **LLM Judge 可信吗？** 要用人工标注校准，重点看它能抓到多少真正的幻觉，再每周复核。引用用 NLI 逐句查，不靠 Judge 的整体印象。
-- **Offline 变好，A/B 却变差，怎么办？** 先查延迟和各题型的表现，再看测试集是否偏离真实分布。例如 Verifier 降低了幻觉，但延迟拖累活跃度，就只对高风险请求开启。
-- **怎么防止系统靠拒答刷分？** 拒答准确率分两个方向统计，误拒单独计算，并同时看 completeness。
-- **线上失败案例可以直接拿来训练吗？** 要有用户授权，并且和测试集分开。
+- **回答错了，怎么知道是哪里的问题？** 直接给模型 gold context。这样答对了，就是 retrieval 的问题；仍然答错，就是 generation 的问题。
+- **LLM Judge 可信吗？** 要用 human labels 做 calibration，重点看它对 unfaithful 回答的 recall，再每周复核。Citation 用 NLI 逐句查，不靠 Judge 的整体印象。
+- **Offline 变好，A/B 却变差，怎么办？** 先查 latency 和各题型的表现，再看 test set 是否偏离真实分布。例如 Verifier 降低了 hallucination rate，但 latency 拖累 engagement，就只对高风险请求开启。
+- **怎么防止系统靠拒答刷分？** Refusal accuracy 分两个方向统计，over-refusal 单独计算，并同时看 completeness。
+- **A/B test 为什么按 user 分组，不按 request？** 同一个人要有一致的体验，而且同一用户的多次请求不独立。
+- **线上 failure cases 可以直接拿来训练吗？** 要有用户授权，并且和 test set 分开，避免 data leakage。
