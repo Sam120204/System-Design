@@ -2,6 +2,10 @@
 
 *Meta*
 
+## 专题笔记
+
+- [Real-time ingestion](Real-time%20ingestion.md) — 怎么抓得快、标对时间、识别旧闻新发，以及新旧信息冲突时听谁的。
+
 **一句话概括：** LLM 不靠记忆回答新闻。它把问题拆成一条条 atomic claim，用 search 找证据，逐条判断，再写出带 citation 的回答。整个题目分成两半：**model**（会规划、会搜索、会引用、会说不知道）和 **system**（找得到新鲜、可信的证据）。
 
 ## 目录
@@ -242,7 +246,9 @@ Model 的 weights 有 knowledge cutoff，所以"最新"完全靠这条 pipeline 
 
 **Freshness 不是对所有问题都重要。** "现在谁领先？"强烈偏向新内容；"这场战争是怎么开始的？"旧文章可能更好。由 query classifier 决定时间权重。
 
-> 例如突发新闻的目标是：发布后 5 分钟内可以搜到（假设）。监控指标叫 **index freshness lag**。
+> 例如突发新闻的目标是：发布后 5 分钟内可以搜到（假设）。监控指标叫 **ingestion lag**。
+
+时间抽取、recrawl 分级、旧闻新发和 cache 失效的细节，见 [Real-time ingestion 详解](Real-time%20ingestion.md)。
 
 ## 七、Factuality 与 Temporal Reasoning
 
@@ -355,7 +361,7 @@ Rules:
 | 任务 | Metric |
 | --- | --- |
 | **Claim extraction** | Precision / recall：有没有漏掉或编造 claim |
-| **Search** | Recall@k、NDCG、freshness lag |
+| **Search** | Recall@k、NDCG、ingestion lag |
 | **Tool use** | 该搜时搜了吗，query 好不好，用了几步 |
 | **Verdict** | Per-class F1、confusion matrix |
 | **Answer** | Correctness、faithfulness、citation accuracy、completeness |
