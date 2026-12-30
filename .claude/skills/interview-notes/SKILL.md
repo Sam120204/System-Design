@@ -1,0 +1,98 @@
+---
+name: interview-notes
+description: Turn pasted system design or AI/ML interview notes (Chinese or English, often with an Excalidraw screenshot) into a polished Chinese study note in this repo, with corrected facts, a simple coloured diagram and interview-ready answers, then push it. Use whenever the user pastes raw notes, says "next", "continue", "继续" or "XX 详解", shares a design screenshot, or asks to add to, clarify, highlight or redraw an existing note.
+---
+
+# Interview notes
+
+The user pastes raw notes. They want them **understood, corrected and made easy to
+say out loud in an interview**, not reformatted. Do the whole job in one go: note,
+diagram, links, push, short report. Ask only if the target or the request is truly unclear.
+
+## Workflow
+
+1. **Place it.** Find the case folder the topic belongs to and read its overview note
+   and the sections this topic touches. "Next" / "继续" means the same folder as the last note.
+   A new case gets its own folder.
+2. **Review the content critically** (see below). List what is wrong, contradictory or missing
+   before writing.
+3. **Verify.** Look up every paper, product limit or API you cite. Recompute every number,
+   including sums and percentages. Try the design on edge cases, e.g. for a reward table,
+   compute what a lazy policy would score.
+4. **Draw** one diagram if it helps (see Diagrams). View the PNG before using it.
+5. **Write** the note (see Structure).
+6. **Connect it.** Add it to the overview's `专题笔记` list, link back, and fix any
+   sentence or number in sibling notes that now disagrees.
+7. **Commit and push** as `CLAUDE.md` says, then run the link check:
+   `python3 .claude/skills/interview-notes/scripts/check_links.py "<path/to/note.md>" ...`
+8. **Report** (see Report).
+
+## Review the content
+
+Cover every point in the source unless it is wrong or cannot be supported. If you drop
+something, say so in the report. Look for:
+
+- **Contradictions** with the other notes, or within the pasted text.
+- **Claims stated too strongly**, such as "X is always better". Soften them, or say what decides it.
+- **Names that collide**, e.g. two methods both called RAFT.
+- **Missing failure modes**: what breaks, how you would notice, what you would do.
+- **Numbers without a basis.** Keep useful ones, labelled 估算, 示意 or 假设.
+
+Add only what helps an interview answer. Do not pad.
+
+## Structure
+
+Adapt this to the topic; short notes need less.
+
+1. `# Title`, link back to the case overview, then **一句话概括**.
+2. One small **running example**, reused in every section. Mark invented ones 虚构.
+3. `## 目录` with working anchors.
+4. Numbered sections. Lead with the point, then the reason. Use tables for comparisons and
+   short bullets for steps. Define a new term in one line, in a `>` quote, where it first appears.
+5. `⭐` in the heading or `> [!IMPORTANT]` for the one or two ideas that matter most.
+6. **面试速答**: the main questions with answers of about 30 seconds, written as speech.
+   Add a concrete 2-minute version when the question is broad. End with 常见追问,
+   one or two sentences each.
+
+## Language
+
+- Explain in **simple Chinese**: short sentences, everyday words.
+- Keep **key terms in English**: hallucination rate, citation accuracy, guardrail, reward,
+  test set, primary metric. Give a short Chinese gloss the first time if it is unfamiliar.
+- Prefer a concrete example to an abstract definition.
+- Separate questions that sound alike, e.g. "how do you design post-training?" and
+  "how do you build the training data?".
+
+## Diagrams
+
+The style is Excalidraw, hand drawn, **coloured**, and simple enough to redraw on a
+whiteboard: about 8 to 12 boxes, one main flow from left to right.
+
+- Redraw the user's screenshot in this style. Do not embed the screenshot.
+- Labels are short, plain **English** (the font has no Chinese glyphs). At most 3 lines a box.
+- Colours: `o` input/output/human, `b` model or service, `g` data or search, `y` the key idea,
+  `r` checks, `v` review or feedback loop. Dashed arrows are optional or feedback paths.
+- Mark a step done by code or an external system, e.g. `(tool call)`.
+
+Write a spec in the scratchpad, using `examples/agent-rl-loop.js` as the model, then:
+
+```bash
+node .claude/skills/interview-notes/scripts/draw.js <spec.js> "<case folder>/images"
+```
+
+It writes `<name>.png` and an editable `<name>.excalidraw`, and exits with an error if a
+label wraps or overflows. It cannot see crossing arrows or text on top of lines, so **open
+the PNG and look**. In the note, embed the PNG, link the `.excalidraw` as 可编辑源文件, and
+add a one-line 读图.
+
+## Report
+
+Reply in the language of the user's latest message. Keep it short:
+
+- Link to the note and the commit.
+- The most important finding first, with the numbers if there are any.
+- What you **changed** and why, what you **added**, what you **dropped**.
+- What you checked, and what is still an estimate or unverified.
+
+If the user asks a follow-up question, answer it directly and simply first. If the answer is
+worth keeping, or they say it is useful, add it to the note.
