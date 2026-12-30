@@ -2,13 +2,15 @@
 
 这张图用“上传照片 + 查看 News Feed”练习用户生成内容（UGC）系统。以下数字只是设计假设，不是 Instagram 的真实流量。
 
-![Design Instagram 架构草图](./assets/design-instagram.png)
-
 ## 先看需求和数量级
 
 - **Functional requirements**：上传照片、生成并查看 timeline / feed。
 - **Non-functional requirements**：高 availability（可用性）、低 latency（延迟）、足够新的内容（data freshness）和 reliability（可靠性）。
 - **Back-of-the-envelope（粗估）**：图中假设 1B 用户、100M DAU、照片约 200 KB。若每天新增 100M 张照片，原图约 **20 TB/day**；若按后文“每人每天发 2 帖”估算，则是 200M 帖/day，约 **40 TB/day**。这还没算副本、缩略图和索引。图里的 `100M / 100k sec ≈ 1k QPS` 是粗算；按 86,400 秒/天计算约为 **1.2k QPS**，峰值要另估。
+
+## 架构草图
+
+![Design Instagram 架构草图](./assets/design-instagram.png)
 
 ## 图中组件
 

@@ -2,7 +2,23 @@
 
 A client submits a text prompt and video settings, receives a job ID, then polls for status or gets a completion webhook. The baseline output is a 15-second, 720p video. A higher-quality profile supports up to 60 seconds at 1080p. Start with one region, multiple availability zones, and pretrained models.
 
+## Requirements
+
+### Functional requirements
+
+- Submit a text prompt with duration, resolution, and model settings, and get a job ID.
+- Poll the job status, or receive a signed webhook when it completes or fails.
+- Download the finished video through a short-lived URL. Only its owner can access it.
+- Retry a submission safely without creating a second job.
+- Check the prompt and the finished video for safety.
+
+### Non-functional requirements
+
 Target **p99 under 300 ms** for job creation, **p99 under 200 ms** for status reads, and **p95 under five minutes** for standard jobs, including queue time. The submit and status APIs target **99.95% availability**. Use synchronous database replication across availability zones and acknowledge submission only after the metadata and outbox commit can survive the loss of a single zone.
+
+- **Reliability:** an accepted job is not lost, and a failed stage can be retried.
+- **Fairness:** tenant quotas keep long renders from crowding out short ones.
+- **Cost:** keep GPUs busy, and release each stage's GPUs when it finishes.
 
 ## 1. Architecture and request flow
 

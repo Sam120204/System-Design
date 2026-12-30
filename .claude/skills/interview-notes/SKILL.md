@@ -47,12 +47,30 @@ Adapt this to the topic; short notes need less.
 1. `# Title`, link back to the case overview, then **一句话概括**.
 2. One small **running example**, reused in every section. Mark invented ones 虚构.
 3. `## 目录` with working anchors.
-4. Numbered sections. Lead with the point, then the reason. Use tables for comparisons and
+4. **Requirements first**, in every design case, before the diagram (see below).
+5. Numbered sections. Lead with the point, then the reason. Use tables for comparisons and
    short bullets for steps. Define a new term in one line, in a `>` quote, where it first appears.
-5. `⭐` in the heading or `> [!IMPORTANT]` for the one or two ideas that matter most.
-6. **面试速答**: the main questions with answers of about 30 seconds, written as speech.
+6. `⭐` in the heading or `> [!IMPORTANT]` for the one or two ideas that matter most.
+7. **面试速答**: the main questions with answers of about 30 seconds, written as speech.
    Add a concrete 2-minute version when the question is broad. End with 常见追问,
    one or two sentences each.
+
+### Requirements in a design case
+
+Every "design X" note states **Functional requirements** and **Non-functional requirements**
+right after the question, before metrics, estimates and the architecture diagram. That is the
+order the user presents in an interview. Add them even if the pasted notes leave them out.
+A deep-dive note that belongs to a case links to its overview instead of repeating them.
+
+- **Functional**: 4 to 7 things the user or system can do, as a numbered table (`FR1`…) with a
+  short example where it helps. End with **Out of scope**.
+- **Non-functional**: the dimensions that shape this design, each with a target. Consider
+  latency (with a percentile), scale, availability and fallback, freshness, consistency,
+  privacy and safety, and cost. For AI cases, always include factuality or quality.
+- Label numbers that the question did not give as 假设, and keep them consistent with the
+  metrics, estimates and design in the rest of the note.
+- Close with the main tension, e.g. more searches are more accurate but slower.
+- Start the 45-minute plan with requirements.
 
 ## Language
 

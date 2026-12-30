@@ -9,9 +9,9 @@
 ## 目录
 
 1. [题目](#一题目)
-2. [High-level Diagram](#二high-level-diagram)
-3. [先问清楚什么](#三先问清楚什么)
-4. [指标与需求](#四指标与需求)
+2. [先问清楚什么](#二先问清楚什么)
+3. [需求与指标](#三需求与指标)
+4. [High-level Diagram](#四high-level-diagram)
 5. [规模、成本与延迟估算](#五规模成本与延迟估算)
 6. [时序：批处理 + 实时](#六时序批处理--实时)
 7. [Scriptwriter：个人内容 vs 共享内容](#七scriptwriter个人内容-vs-共享内容)
@@ -40,7 +40,55 @@
 | **2 秒开播 vs 30 分钟新鲜度**：提前生成会过时，现场生成又太慢 | 提前生成稳定部分，点击时补一段 "latest update" |
 | **主播有个性 vs 零编造** | 先抽取事实，再写剧本，合成前校验 |
 
-## 二、High-level Diagram
+## 二、先问清楚什么
+
+| 问题 | 假设 / 影响 |
+| --- | --- |
+| **主播可以选吗？** | 从固定的 persona 列表里选；影响 system prompt 和声音，也决定共享音频要做几个版本 |
+| **好友用不同语言发帖怎么办？** | 翻译成用户的语言，人名和群名保持原样 |
+| **有广告吗？** | 预先录制，作为单独的 block 插入，**不放在悲伤内容旁边** |
+| **"30 分钟新鲜度"怎么算？** | 理解为：点击播放时，30 分钟前已发布的重要帖子都应该有机会被播到 |
+| **一定要 10 分钟吗？** | 内容不够就缩短，不注水 |
+| **1 亿 DAU 都会听完吗？** | 几乎肯定不会，这是最大的省钱空间 |
+
+关于 persona：题目举了 "Snoop Dogg 风格"的例子。模仿真实名人的声音需要**本人授权**，默认只提供原创或已授权的声音。
+
+## 三、需求与指标
+
+### Functional requirements
+
+1. 点击后播放当天的个性化节目。
+2. 可以选择 persona、语言，可以跳过 block。
+3. 暂停后继续播放，不重新生成。
+4. 可以反馈"这段摘要有误"。
+
+### Non-functional requirements
+
+| 维度 | 目标 |
+| --- | --- |
+| **Scale** | 1 亿 DAU，每天约 1 亿期，每期 10 分钟 |
+| **Latency** | 点击后 2 秒内开播 |
+| **Freshness** | 反映截至 30 分钟前的帖子 |
+| **Privacy** | 音频按私信的标准保护 |
+| **Cost** | 每期 < $0.01 |
+
+### 指标
+
+| 类型 | 指标 | 说明 |
+| --- | --- | --- |
+| **Business goal** | Weekly listeners | 真正播放过，不只是系统生成过 |
+| **Success** | Completion rate | 收听时长 / 节目时长 |
+| | "Feeling of connection" | 问卷：是否更清楚好友的近况 |
+| **Guardrail** | Hallucination rate | 关于好友的编造，目标为 0 |
+| | Privacy leakage | 必须为 0 |
+| | Tone error rate | 如用欢快语气播报坏消息 |
+| | Time to first audio P95 | 点击到出声 < 2 秒 |
+| | Cost per episode | < $0.01 |
+
+**Completion rate 容易误读：** 节目变短，完成度自然上升。所以要和**总收听时长**、次日是否再来一起看。
+
+
+## 四、High-level Diagram
 
 ![Daily Briefing 架构图](images/daily-briefing-architecture.png)
 
@@ -66,53 +114,6 @@
 | **TTS workers** | 文字转语音 | **成本瓶颈**，和 LLM 分开扩缩容 |
 | **Private audio** | 存个人音频 | 加密，最多保存 24 小时 |
 | **Playlist service** | 鉴权，再把公共和个人 block 按顺序拼起来 | 每次播放都重新查权限 |
-
-## 三、先问清楚什么
-
-| 问题 | 假设 / 影响 |
-| --- | --- |
-| **主播可以选吗？** | 从固定的 persona 列表里选；影响 system prompt 和声音，也决定共享音频要做几个版本 |
-| **好友用不同语言发帖怎么办？** | 翻译成用户的语言，人名和群名保持原样 |
-| **有广告吗？** | 预先录制，作为单独的 block 插入，**不放在悲伤内容旁边** |
-| **"30 分钟新鲜度"怎么算？** | 理解为：点击播放时，30 分钟前已发布的重要帖子都应该有机会被播到 |
-| **一定要 10 分钟吗？** | 内容不够就缩短，不注水 |
-| **1 亿 DAU 都会听完吗？** | 几乎肯定不会，这是最大的省钱空间 |
-
-关于 persona：题目举了 "Snoop Dogg 风格"的例子。模仿真实名人的声音需要**本人授权**，默认只提供原创或已授权的声音。
-
-## 四、指标与需求
-
-### 指标
-
-| 类型 | 指标 | 说明 |
-| --- | --- | --- |
-| **Business goal** | Weekly listeners | 真正播放过，不只是系统生成过 |
-| **Success** | Completion rate | 收听时长 / 节目时长 |
-| | "Feeling of connection" | 问卷：是否更清楚好友的近况 |
-| **Guardrail** | Hallucination rate | 关于好友的编造，目标为 0 |
-| | Privacy leakage | 必须为 0 |
-| | Tone error rate | 如用欢快语气播报坏消息 |
-| | Time to first audio P95 | 点击到出声 < 2 秒 |
-| | Cost per episode | < $0.01 |
-
-**Completion rate 容易误读：** 节目变短，完成度自然上升。所以要和**总收听时长**、次日是否再来一起看。
-
-### Functional requirements
-
-1. 点击后播放当天的个性化节目。
-2. 可以选择 persona、语言，可以跳过 block。
-3. 暂停后继续播放，不重新生成。
-4. 可以反馈"这段摘要有误"。
-
-### Non-functional requirements
-
-| 维度 | 目标 |
-| --- | --- |
-| **Scale** | 1 亿 DAU，每天约 1 亿期，每期 10 分钟 |
-| **Latency** | 点击后 2 秒内开播 |
-| **Freshness** | 反映截至 30 分钟前的帖子 |
-| **Privacy** | 音频按私信的标准保护 |
-| **Cost** | 每期 < $0.01 |
 
 ## 五、规模、成本与延迟估算
 

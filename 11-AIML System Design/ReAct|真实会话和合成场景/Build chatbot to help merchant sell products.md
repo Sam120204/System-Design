@@ -8,7 +8,7 @@
 
 1. [面试题与考察重点](#一面试题与考察重点)
 2. [Problem Exploration](#二problem-exploration)
-3. [需求](#三需求)
+3. [需求与 Metrics](#三需求与-metrics)
 4. [High-level Diagram](#四high-level-diagram)
 5. [一轮对话怎么走](#五一轮对话怎么走)
 6. [核心组件详解](#六核心组件详解)
@@ -42,7 +42,7 @@
 | 商品推荐 | 个性化、排序、主动推荐 | 第七节 |
 | 系统集成 | 组件配合，考虑业务约束 | 第四、八节 |
 | 排查与优化 | 幻觉、数据过期、API 异常 | 第九节 |
-| 业务判断 | 商家需求与顾客体验的取舍 | 第二、七、十节 |
+| 业务判断 | 商家需求与顾客体验的取舍 | 第三、七、十节 |
 
 它和[客服 chatbot](LLM%20chatbot%20for%20customer%20support.md)的架构相似，但目标不同：客服是**解决问题、降低成本**，导购是**促成合适的购买、增加收入**。所以本文重点讲推荐、实时数据和销售边界。
 
@@ -58,21 +58,7 @@
 | 顾客是否登录？ | 决定能否用历史做个性化 | 两种都支持 |
 | 目录多大，多久变一次？ | 决定检索和同步方案 | 每家店数百到数十万 SKU，价格库存随时会变 |
 
-### Metrics
-
-| 类型 | 指标 | 说明 |
-| --- | --- | --- |
-| **Success** | Incremental conversion | 比没有 bot 时**多**出来的转化 |
-| | Incremental GMV / session | 每次访问多带来的成交额 |
-| | Task success rate | 顾客是否找到了合适的商品 |
-| **Guardrail** | Return rate | 防止硬推不合适的商品 |
-| | Wrong price / stock rate | 报错价格或库存的比例 |
-| | CSAT、opt-out rate | 顾客是否满意，是否关掉 bot |
-| | Latency、cost per session | 体验与成本 |
-
-**为什么强调 incremental？** 愿意和 bot 聊天的人本来购买意愿就高。直接比较"用过 bot"和"没用过 bot"的转化率，会高估 bot 的作用。要用随机 A/B test 比较。
-
-## 三、需求
+## 三、需求与 Metrics
 
 ### Functional requirements
 
@@ -101,6 +87,20 @@
 | **Privacy** | 遵守同意与删除要求 | 最少收集、可关闭个性化、可删除记忆 |
 
 **规模粗算（假设）：** 每天 100 万次会话 × 6 轮 = 600 万轮，平均约 70 QPS。按峰值 5 倍算约 350 QPS。每轮约 2–3 次 LLM 调用，峰值就是每秒约 700–1,050 次调用。所以瓶颈通常先出现在 LLM 的限额与成本上，不是 Chat API。
+
+### Metrics
+
+| 类型 | 指标 | 说明 |
+| --- | --- | --- |
+| **Success** | Incremental conversion | 比没有 bot 时**多**出来的转化 |
+| | Incremental GMV / session | 每次访问多带来的成交额 |
+| | Task success rate | 顾客是否找到了合适的商品 |
+| **Guardrail** | Return rate | 防止硬推不合适的商品 |
+| | Wrong price / stock rate | 报错价格或库存的比例 |
+| | CSAT、opt-out rate | 顾客是否满意，是否关掉 bot |
+| | Latency、cost per session | 体验与成本 |
+
+**为什么强调 incremental？** 愿意和 bot 聊天的人本来购买意愿就高。直接比较"用过 bot"和"没用过 bot"的转化率，会高估 bot 的作用。要用随机 A/B test 比较。
 
 ## 四、High-level Diagram
 

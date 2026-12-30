@@ -2,6 +2,14 @@
 
 这是一张短视频平台的系统设计练习图，重点是区分**上传、异步处理和观看**三条路径。图中的规模数字是练习时的假设，不代表 TikTok 的真实数据或内部架构。
 
+## 需求与规模假设
+
+- **Functional requirements（功能需求）**：上传视频、观看视频；Feed（信息流）和 recommendation（推荐）决定用户看到什么。
+- **Non-functional requirements（非功能需求）**：scalability（可扩展性）、availability（可用性）、低 video latency（播放延迟）和 fault tolerance（容错）。
+- **图中的假设**：10 亿 DAU（日活用户），每人每天观看 100 个视频、上传 1 个视频；平均视频约 1 分钟、10 MB，时长范围约 15 秒到 3 分钟。设计时要据此估算请求量、带宽和存储量，尤其注意观看量远高于上传量。
+
+## 架构草图
+
 ![短视频平台架构草图](./assets/design-tiktok.png)
 
 > **图中箭头更正**：正常处理方向是 **Queue → Worker Pool**，表示 worker 从队列取任务。图里的 **Worker Pool → Queue** 只有在表示失败后 retry / re-enqueue（重新入队）时才合理；如果表示主流程，就是画反了。
@@ -22,12 +30,6 @@ flowchart LR
 ```
 
 **两种“分块”放在不同位置**：upload chunks（上传分块）发生在 **Client → Raw Storage**；Worker Pool 处理原视频后生成 playback segments（播放切片），存入 **Blob Storage**，再由 **CDN → Client** 分段传给播放器。Upload Service 负责上传任务和权限，客户端可以拿到授权地址后直接上传文件数据。
-
-## 需求与规模假设
-
-- **Functional requirements（功能需求）**：上传视频、观看视频；Feed（信息流）和 recommendation（推荐）决定用户看到什么。
-- **Non-functional requirements（非功能需求）**：scalability（可扩展性）、availability（可用性）、低 video latency（播放延迟）和 fault tolerance（容错）。
-- **图中的假设**：10 亿 DAU（日活用户），每人每天观看 100 个视频、上传 1 个视频；平均视频约 1 分钟、10 MB，时长范围约 15 秒到 3 分钟。设计时要据此估算请求量、带宽和存储量，尤其注意观看量远高于上传量。
 
 ## 各组件做什么
 

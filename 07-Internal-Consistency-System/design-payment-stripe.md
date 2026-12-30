@@ -2,6 +2,28 @@
 
 Design a card payment collection system (pay-in) for merchants that use Stripe. A merchant creates a payment request, the customer pays, and the merchant can query the status or receive a notification. The system must keep the order, payment state, and ledger consistent through client retries, payment service provider (PSP) timeouts, and asynchronous callbacks.
 
+## Requirements
+
+### Functional requirements
+
+- A merchant creates a payment request for an order, and the customer pays by card, including 3D Secure when required.
+- The merchant can query the payment status and receives a notification when it changes.
+- Record every confirmed financial operation in the ledger, including refunds and reversals.
+- Reconcile the ledger with the PSP's transaction and settlement records.
+
+**Out of scope for the deep dive:** payout to the merchant's bank, and payment splitting between several parties.
+
+### Non-functional requirements
+
+- **Correctness:** never capture an order twice, even with retries, double-clicks, or repeated callbacks.
+- **Consistency:** order, payment, and ledger change in one local transaction, and ledger entries balance.
+- **Reliability:** no payment is lost. A timeout leaves the payment in `processing` until its outcome is confirmed.
+- **Security:** card details go directly to PSP-hosted components, not through the merchant's or this system's servers.
+- **Latency:** the customer gets a result or a clear `processing` status within the checkout request budget.
+- **Auditability:** ledger entries are append-only and can be traced to a PSP reference.
+
+## Original sketch and scope
+
 ![Original payment system sketch showing the payment service, risk engine, PSP, event store, payment database, ledger, and reconciliation](images/design-payment-stripe.png)
 
 The sketch covers initiation, execution, recording, notification, and clearing, along with integration options such as server-to-server APIs, SDKs, iframes, and hosted redirects. This design uses Stripe Checkout or Elements to collect card details, a relational database to store payment state, and a transactional outbox to dispatch background work and notifications.

@@ -4,6 +4,23 @@ Design a system that collects machine metrics across data centers, serves dashbo
 
 ## Requirements and Scale
 
+### Functional requirements
+
+- Collect metrics from every machine, such as CPU, memory, disk I/O, network traffic, and error counts.
+- Show recent and historical metrics on dashboards.
+- Let users define alert rules, and notify them when a rule fires.
+- Detect missing data and failures of the monitoring system itself.
+
+### Non-functional requirements
+
+- **Scalability:** ingest metrics from 1 million machines.
+- **Low alert latency:** evaluate recent samples quickly and deliver alerts reliably.
+- **Availability:** keep collecting and alerting when a data center loses its WAN connection.
+- **Durability:** buffer samples during outages, and keep history for three years at reduced detail.
+- **Cost:** control storage with tiers and downsampling.
+
+### Scale
+
 | Assumption | Value |
 | --- | --- |
 | Data centers | 10 |
@@ -12,8 +29,6 @@ Design a system that collects machine metrics across data centers, serves dashbo
 | Sampling interval | Every 10 seconds |
 | Metrics per machine per sample | 20 |
 | Historical retention | 3 years, using storage tiers and downsampling |
-
-Examples include CPU utilization, memory usage, disk I/O, network traffic, and service error counts. Dashboards need recent and historical queries; alerts need low latency, reliable delivery, and clear handling of missing data.
 
 ```text
 Samples per second = 10 DCs × 100,000 machines × 20 metrics / 10 seconds

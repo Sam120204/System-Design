@@ -6,11 +6,18 @@ This interview design uses the supplied sketch and its scale assumptions. [Open 
 
 ## 1. Requirements and scale
 
+### Functional requirements
+
 - **Rider.** Get a fare estimate, request a ride from that estimate, and see the match result and trip progress.
 - **Driver.** Publish location while online, accept or decline an offer, navigate to pickup and drop-off, and update trip milestones.
+
+### Non-functional requirements
+
 - **Latency.** Aim to assign a driver or return a clear outcome within about one minute. That budget includes queue time, candidate search, and time for drivers to respond.
 - **Consistency.** A ride has at most one assigned driver, and a driver has at most one active ride. The baseline also allows at most one live offer per ride and per driver. Driver coordinates can be slightly stale when searching for candidates.
 - **Availability.** Keep ride status and GPS ingestion usable if matching is overloaded. If the assignment store is unavailable, pause new assignments until the system can reserve drivers safely.
+
+### Scope and scale
 
 Focus on on-demand rides with one vehicle class. Scheduled rides, ratings, payments, and fare optimization can be discussed separately if the interview calls for them.
 

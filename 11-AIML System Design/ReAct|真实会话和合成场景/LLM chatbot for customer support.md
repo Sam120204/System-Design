@@ -12,10 +12,10 @@
 ## 目录
 
 1. [面试题](#一面试题)
-2. [High-level Diagram](#二high-level-diagram)
-3. [业务目标与指标](#三业务目标与指标)
-4. [Functional Requirements](#四functional-requirements)
-5. [Non-functional Requirements](#五non-functional-requirements)
+2. [Functional Requirements](#二functional-requirements)
+3. [Non-functional Requirements](#三non-functional-requirements)
+4. [业务目标与指标](#四业务目标与指标)
+5. [High-level Diagram](#五high-level-diagram)
 6. [架构图逐个组件讲解](#六架构图逐个组件讲解)
 7. [ReAct Agent Loop](#七react-agent-loop)
 8. [Escalation Policy](#八escalation-policy)
@@ -38,17 +38,39 @@
 - **能调用内部 API 执行操作。** 如下单、改单、取消、退款。chatbot 会真的动钱，所以权限、确认和幂等都很重要。
 - **需要支持一组指定语言。** 由零售商运营的国家决定。
 
-## 二、High-level Diagram
+## 二、Functional Requirements
 
-![Customer Support Agent 系统设计图](images/customer-support-agent.png)
+| # | 需求 | 说明 | 对应组件 |
+| --- | --- | --- | --- |
+| FR1 | 多轮对话 | 用户用自然语言描述问题，系统记得前文 | Chat API、conversation history |
+| FR2 | 查询订单与账户 | 订单状态、物流、账户信息，只能查自己的 | Tools → Order API / Account API |
+| FR3 | 回答政策问题 | 依据当前有效的政策回答 | RAG |
+| FR4 | 执行操作 | 下单、改单、取消、退换货、退款；高影响操作先向用户确认 | Tools → Order API |
+| FR5 | 转人工 | 用户可以主动要求，agent 也可以判断后发起，并带上上下文 | human support |
+| FR6 | 多语言 | 支持指定语言；遇到不支持的语言，用用户所在国家的默认语言回复，并列出支持的语言 | agent loop、RAG |
+| FR7 | 记录与反馈 | 保存会话、工具调用、结果和用户评分 | logging |
 
-可编辑源文件：[customer-support-agent.excalidraw](images/customer-support-agent.excalidraw)，可在 [excalidraw.com](https://excalidraw.com) 中打开。
+**Out of scope（面试时主动说明）：** 完全取代人工、语音客服、营销推荐。
 
-实线是在线请求路径，虚线是写入日志的路径。橙色是人，蓝色是 agent 主流程，绿色是检索与工具，紫色是日志。
+## 三、Non-functional Requirements
 
-**一句话概括：** 用户消息经过鉴权进入 agent loop；agent 带着会话历史反复推理，用 RAG 查政策，用 Tools 查数据和执行操作；解决不了就转人工；全过程写入日志，用来评测和改进系统。
+题目没有给具体数字。下表的数字是**面试时可以提出的假设**，需要和面试官确认。
 
-## 三、业务目标与指标
+| 维度 | 目标（假设） | 设计手段 |
+| --- | --- | --- |
+| **Latency** | 首个 token 或进度提示 P95 < 2s；含工具调用的完整回复 P95 < 10s | 流式输出、并行调用只读工具、限制 loop 步数、prompt caching |
+| **Availability** | 99.9% | 备用模型；LLM 不可用时降级到固定菜单或人工队列 |
+| **Scalability** | 应对大促时的咨询高峰 | Chat API 无状态水平扩展，会话状态外置，按用户限流 |
+| **Correctness** | 高影响操作不出现错误执行 | 业务规则由后端代码校验，不依赖 LLM 判断 |
+| **Consistency** | 同一笔退款最多执行一次 | 写操作带 idempotency key；操作前重新读取订单状态 |
+| **Security** | 不能访问他人数据 | 用户身份由 Auth 注入，不接受 LLM 生成的 `user_id`；工具最小权限；防 prompt injection |
+| **Privacy** | 日志不泄露个人信息 | PII 脱敏、访问控制、保留期限 |
+| **Cost** | 单次解决成本低于人工 | 简单意图用小模型，限制 token 和步数 |
+| **Observability** | 每个回答都能追溯 | 每个会话一个 trace，串起 prompt 版本、检索结果和工具调用 |
+
+最重要的一条原则：**LLM 提议操作，后端决定能不能执行。** 即使模型被诱导说"给他退 1000 元"，Order API 也要校验订单归属、可退金额和退款窗口。
+
+## 四、业务目标与指标
 
 ### Business Goal
 
@@ -74,7 +96,7 @@
 | **Repeat purchases** | 用户**回来复购**。题目原文写作 return purchases，不是"退货" | 伤害长期留存。它是滞后指标，A/B test 要留足观察时间 |
 | **Error rate** | 出错比例：政策讲错、工具调错、操作了错误订单、API 失败 | 自动化带来错误操作 |
 
-Interview note 还要求控制订单成本，所以图中加了一项 **refund cost per order**，运费也可以一并统计。否则 bot 只要见人就退款，resolution rate 和 CSAT 都会很好看。
+Interview note 还要求控制订单成本，所以后面的架构图中加了一项 **refund cost per order**，运费也可以一并统计。否则 bot 只要见人就退款，resolution rate 和 CSAT 都会很好看。
 
 ### Agent scope
 
@@ -86,37 +108,15 @@ Agent 能看到什么、能做什么，由三部分组成：
 
 三者缺一不可。以"我的包裹没到，要退款"为例：user context 找到订单，knowledge base 查出退款条件，action API 执行退款。
 
-## 四、Functional Requirements
+## 五、High-level Diagram
 
-| # | 需求 | 说明 | 对应组件 |
-| --- | --- | --- | --- |
-| FR1 | 多轮对话 | 用户用自然语言描述问题，系统记得前文 | Chat API、conversation history |
-| FR2 | 查询订单与账户 | 订单状态、物流、账户信息，只能查自己的 | Tools → Order API / Account API |
-| FR3 | 回答政策问题 | 依据当前有效的政策回答 | RAG |
-| FR4 | 执行操作 | 下单、改单、取消、退换货、退款；高影响操作先向用户确认 | Tools → Order API |
-| FR5 | 转人工 | 用户可以主动要求，agent 也可以判断后发起，并带上上下文 | human support |
-| FR6 | 多语言 | 支持指定语言；遇到不支持的语言，用用户所在国家的默认语言回复，并列出支持的语言 | agent loop、RAG |
-| FR7 | 记录与反馈 | 保存会话、工具调用、结果和用户评分 | logging |
+![Customer Support Agent 系统设计图](images/customer-support-agent.png)
 
-**Out of scope（面试时主动说明）：** 完全取代人工、语音客服、营销推荐。
+可编辑源文件：[customer-support-agent.excalidraw](images/customer-support-agent.excalidraw)，可在 [excalidraw.com](https://excalidraw.com) 中打开。
 
-## 五、Non-functional Requirements
+实线是在线请求路径，虚线是写入日志的路径。橙色是人，蓝色是 agent 主流程，绿色是检索与工具，紫色是日志。
 
-题目没有给具体数字。下表的数字是**面试时可以提出的假设**，需要和面试官确认。
-
-| 维度 | 目标（假设） | 设计手段 |
-| --- | --- | --- |
-| **Latency** | 首个 token 或进度提示 P95 < 2s；含工具调用的完整回复 P95 < 10s | 流式输出、并行调用只读工具、限制 loop 步数、prompt caching |
-| **Availability** | 99.9% | 备用模型；LLM 不可用时降级到固定菜单或人工队列 |
-| **Scalability** | 应对大促时的咨询高峰 | Chat API 无状态水平扩展，会话状态外置，按用户限流 |
-| **Correctness** | 高影响操作不出现错误执行 | 业务规则由后端代码校验，不依赖 LLM 判断 |
-| **Consistency** | 同一笔退款最多执行一次 | 写操作带 idempotency key；操作前重新读取订单状态 |
-| **Security** | 不能访问他人数据 | 用户身份由 Auth 注入，不接受 LLM 生成的 `user_id`；工具最小权限；防 prompt injection |
-| **Privacy** | 日志不泄露个人信息 | PII 脱敏、访问控制、保留期限 |
-| **Cost** | 单次解决成本低于人工 | 简单意图用小模型，限制 token 和步数 |
-| **Observability** | 每个回答都能追溯 | 每个会话一个 trace，串起 prompt 版本、检索结果和工具调用 |
-
-最重要的一条原则：**LLM 提议操作，后端决定能不能执行。** 即使模型被诱导说"给他退 1000 元"，Order API 也要校验订单归属、可退金额和退款窗口。
+**一句话概括：** 用户消息经过鉴权进入 agent loop；agent 带着会话历史反复推理，用 RAG 查政策，用 Tools 查数据和执行操作；解决不了就转人工；全过程写入日志，用来评测和改进系统。
 
 ## 六、架构图逐个组件讲解
 

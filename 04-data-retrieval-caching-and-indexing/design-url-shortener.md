@@ -7,12 +7,17 @@
 
 ![Whiteboard summary of functional and non-functional requirements](images/bitly-requirements.svg)
 
+### Functional requirements
+
 - **Create:** Shorten a long URL. Accept an optional custom alias and expiration time.
 - **Redirect:** Visiting the short URL opens the original URL.
+- **Out of scope:** Accounts and authentication, click analytics, spam detection, and malicious URL filtering.
+
+### Non-functional requirements
+
 - **Uniqueness:** Each short code maps to exactly one destination. Several codes may point to the same URL.
 - **Targets:** Redirect in under **100 ms**, aim for **99.99% availability**, and support **1 billion mappings** and **100 million daily active users**.
 - **Consistency:** Favor redirect availability where short-lived staleness is acceptable. Enforce uniqueness on writes and honor expiration on reads.
-- **Out of scope:** Accounts and authentication, click analytics, spam detection, and malicious URL filtering.
 
 ## 2. Entities, Data Model, and API
 

@@ -16,6 +16,33 @@ State your assumptions about model size and traffic. Define a metric and a targe
 
 
 
+## **Requirements**
+
+State these before drawing the design. The numbers are interview assumptions. Adjust them to the chosen model, hardware, and traffic.
+
+### **Functional requirements**
+
+- Accept text and generation parameters, such as the maximum output length and temperature.
+- Stream the response as tokens are generated.
+- Support multi-turn conversations with long histories.
+- Let clients cancel. Stop computation and free resources when a client disconnects.
+- Return clear errors, such as a rate limit or an input that is too long.
+
+**Out of scope:** training the model, and multimodal input in the first version.
+
+### **Non-functional requirements**
+
+| Dimension | Example target |
+| --- | --- |
+| **Time to first token (TTFT)** | p95 under 1 s for short prompts, and under 5 s for long histories |
+| **Time between tokens** | p95 under 50 ms, and no visible pause in ongoing responses when a long prompt arrives |
+| **Throughput** | With a fixed number of GPUs, maximize the requests per second that meet **both** delay targets |
+| **Availability** | 99.9%. Reject or queue excess load instead of slowing every request |
+| **Isolation** | One tenant cannot read another tenant's data or cache, or starve its requests |
+| **Observability** | Tell apart a long queue, a slow iteration, and a hung process |
+
+**Main tension:** larger batches raise throughput but slow each token, and a long prefill can stall the requests already decoding.
+
 ## **Discussion Topics and Follow-up Questions**
 
 

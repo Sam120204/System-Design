@@ -21,7 +21,7 @@
 
 ## 目录
 
-1. [Scope 与 Metrics](#一scope-与-metrics)
+1. [Scope、需求与 Metrics](#一scope需求与-metrics)
 2. [High-level Architecture](#二high-level-architecture)
 3. [Keyword vs Semantic Search](#三keyword-vs-semantic-search)
 4. [改造 Chatbot 的 NLP Pipeline](#四改造-chatbot-的-nlp-pipeline)
@@ -34,7 +34,7 @@
 
 题目的五个要求，依次对应第二到第七节。
 
-## 一、Scope 与 Metrics
+## 一、Scope、需求与 Metrics
 
 ### 1.1 先问清楚
 
@@ -46,7 +46,37 @@
 | 每个问题都要搜吗？ | 不用，由系统判断，用户也可以强制搜索 |
 | 延迟？ | 简单问题几秒内开始输出；深度研究类另做一个模式 |
 
-### 1.2 Metrics
+### 1.2 Functional requirements
+
+| # | 需求 | 例子 |
+| --- | --- | --- |
+| FR1 | 自动判断要不要搜索，用户也可以强制搜索 | 问价格就搜，写诗不搜 |
+| FR2 | 多轮对话里能理解追问 | "它和 X3 比" |
+| FR3 | 搜索公开网页和实时数据 | 评测文章、当前价格 |
+| FR4 | 回答带 inline citation，可以点开原文 | "X3 更安静 [1]" |
+| FR5 | 有歧义时说明假设或反问 | "附近哪里能买？" |
+| FR6 | 证据不足或冲突时如实说明 | X4 还没发布 |
+| FR7 | 用户可以反馈 | 👍 / 👎、重新生成 |
+
+**Out of scope：** 代用户下单、登录后才能看的网页、深度研究报告。
+
+### 1.3 Non-functional requirements
+
+数字都是**假设**，需要和面试官确认。
+
+| 维度 | 目标 | 对应设计 |
+| --- | --- | --- |
+| **Latency** | 需要搜索时 TTFT P95 < 3 s；不搜索时 < 1 s | 并行检索、缓存、小 model 改写 |
+| **Freshness** | 新闻几分钟内可搜到；价格实时查询 | Live API、增量 index |
+| **Factuality** | 每条事实都有来源支持，找不到就说不知道 | Rerank、citation 检查 |
+| **Scalability** | 流量高峰时可以水平扩展 | 无状态服务，index 分片 |
+| **Availability** | 99.9%；搜索挂了，聊天仍可用 | 降级，并提示"目前无法联网" |
+| **Safety / privacy** | 防 prompt injection；不把个人信息发给第三方 | 权限隔离、query 脱敏 |
+| **Cost** | 控制每次提问的搜索和 token 成本 | 按需搜索，只放 5–8 段 |
+
+**主要矛盾：** 搜得越多越准，但越慢、越贵。所以先判断要不要搜，再限制轮数。
+
+### 1.4 Metrics
 
 | 类型 | Metric |
 | --- | --- |
@@ -57,7 +87,7 @@
 
 > **TTFT**（time to first token）：从提问到看见第一个字的时间。
 
-### 1.3 和另外两个 case 的区别
+### 1.5 和另外两个 case 的区别
 
 | Case | 资料从哪来 | 核心难点 |
 | --- | --- | --- |
@@ -118,7 +148,7 @@
 | 读取网页正文（多数来自缓存） | 300 ms |
 | Rerank | 150 ms |
 | LLM 首个 token | 500 ms |
-| **合计 TTFT** | **约 1.3 s** |
+| **合计 TTFT** | **约 1.3 s**，这是典型值，P95 目标是 3 s |
 
 每多搜一轮，大约再加 0.8 s。所以：并行执行子查询，边做边显示"正在搜索……"，缓存热门 query，并限制搜索轮数。
 
@@ -454,7 +484,7 @@ Atlassian 这类公司可能会问：搜的是公司内部文档。主要变化�
 
 | 时间 | 内容 |
 | --- | --- |
-| 0–5 | Scope、metrics、假设 |
+| 0–5 | Functional / non-functional requirements、metrics |
 | 5–13 | 架构图，用一个例子走一遍 |
 | 13–20 | Keyword vs semantic → hybrid |
 | 20–28 | NLP pipeline：trigger、rewrite、generation |

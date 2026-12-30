@@ -2,6 +2,24 @@
 
 经典系统设计面试题：设计 Slack 的群聊与 Channel Messaging，支持历史消息读取，并将一对一聊天视为只有两名成员的 Channel。
 
+## 需求
+
+### 功能需求（Functional Requirements）
+
+- 在 Channel 中发送、编辑和删除消息；一对一聊天视为两名成员的 Channel。
+- 在线成员实时收到新消息。
+- 打开频道时分页读取历史消息，断线重连后补拉漏掉的消息。
+- 只有频道成员可以读取和发送。
+
+### 非功能需求（Non-functional Requirements）
+
+- **规模**：100M 个 Channel，单个 Channel 最多约 10K 名成员，峰值约 100K messages/s（草图假设）。
+- **低延迟**：在线投递目标小于 500 ms。
+- **持久性**：确认发送成功的消息不能丢失，保存超过 3 年。
+- **一致性**：同一频道内有序；重试产生的重复消息可以去重。
+- **高可用**：单台 Gateway 或 Channel Server 宕机后，客户端可以重连并补拉。
+- **热点隔离**：大频道的 Fan-out 不拖慢其他频道。
+
 ## 设计草图
 
 ![Slack 群聊系统设计草图](images/slack-design-group-chat.png)

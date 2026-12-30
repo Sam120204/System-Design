@@ -15,8 +15,8 @@
 ## 目录
 
 1. [面试题](#一面试题)
-2. [High-level Diagram](#二high-level-diagram)
-3. [目标、指标与需求](#三目标指标与需求)
+2. [需求、目标与指标](#二需求目标与指标)
+3. [High-level Diagram](#三high-level-diagram)
 4. [规模与延迟估算](#四规模与延迟估算)
 5. [Ingestion Pipeline](#五ingestion-pipeline)
 6. [Grounded Q&A](#六grounded-qa)
@@ -41,7 +41,50 @@
 
 题目描述里写的是"零幻觉"，但没有系统能保证这一点。可衡量的目标是成功指标中的**hallucination rate < 1%**，面试时应当主动说明。
 
-## 二、High-level Diagram
+## 二、需求、目标与指标
+
+### Functional requirements
+
+| # | 需求 |
+| --- | --- |
+| FR1 | 上传 PDF、Docx、txt、MD、音频（先转写），每个 notebook 最多 50 个来源 |
+| FR2 | 只依据来源回答，找不到就拒答 |
+| FR3 | 行内引用，点击后高亮原文位置 |
+| FR4 | 生成约 10 分钟的双人播客 |
+| FR5 | 让用户控制范围和重点，如"只讲财务风险" |
+| FR6 | 支持 Web 和移动端 |
+
+### Non-functional requirements
+
+| 维度 | 目标 |
+| --- | --- |
+| **Scale** | 1,000 万活跃用户，2 PB 热存储，每天 100 万次音频请求 |
+| **Latency** | 首 token < 800ms；100 页 PDF < 30 秒；10 分钟音频 < 3 分钟 |
+| **Grounding** | 资料里没有的内容必须拒答 |
+| **Attribution** | 每个事实声明都有引用 |
+| **Privacy** | 用户 A 的资料绝不能被用户 B 检索到 |
+| **Cost** | 在推理质量与 long context 成本、音频成本之间取得平衡 |
+
+题目要求"每一句话"都有引用。实现时可以理解为**每个事实声明**：像"下面分三点说明"这种衔接句不需要来源。
+
+### 指标
+
+| 类型 | 指标 | 含义 |
+| --- | --- | --- |
+| **Business goal** | Weekly engaged users | 每周真正使用（提问或收听）的用户，不只是打开过 |
+| **Success** | Audio completion rate | 播客被听完的比例 |
+| | Follow-up questions | 用户是否继续追问 |
+| | Citation click-through | 用户点击引用核实来源的比例 |
+| **Guardrail** | Hallucination rate | 目标 < 1%，用 golden set 测 |
+| | Answer correctness | 回答是否正确 |
+
+两个容易误读的指标：
+
+- **追问变多不一定是好事。** 可能是用户感兴趣，也可能是第一次没答好。要区分"深入追问"和"换个说法重问"。
+- **Citation click-through 不能单独代表信任。** 点击也可能是因为怀疑。要和"引用是否正确"一起看。
+
+
+## 三、High-level Diagram
 
 ![NotebookLM 系统设计图](images/notebooklm-architecture.png)
 
@@ -70,48 +113,6 @@
 | **audio** | 把剧本转换为语音并拼接 |
 | **storage** | 原始文件、解析结果、剧本、音频 |
 | **logging → eval → iteration** | 记录、评测，再改进 RAG 和 agent loop |
-
-## 三、目标、指标与需求
-
-### 指标
-
-| 类型 | 指标 | 含义 |
-| --- | --- | --- |
-| **Business goal** | Weekly engaged users | 每周真正使用（提问或收听）的用户，不只是打开过 |
-| **Success** | Audio completion rate | 播客被听完的比例 |
-| | Follow-up questions | 用户是否继续追问 |
-| | Citation click-through | 用户点击引用核实来源的比例 |
-| **Guardrail** | Hallucination rate | 目标 < 1%，用 golden set 测 |
-| | Answer correctness | 回答是否正确 |
-
-两个容易误读的指标：
-
-- **追问变多不一定是好事。** 可能是用户感兴趣，也可能是第一次没答好。要区分"深入追问"和"换个说法重问"。
-- **Citation click-through 不能单独代表信任。** 点击也可能是因为怀疑。要和"引用是否正确"一起看。
-
-### Functional requirements
-
-| # | 需求 |
-| --- | --- |
-| FR1 | 上传 PDF、Docx、txt、MD、音频（先转写），每个 notebook 最多 50 个来源 |
-| FR2 | 只依据来源回答，找不到就拒答 |
-| FR3 | 行内引用，点击后高亮原文位置 |
-| FR4 | 生成约 10 分钟的双人播客 |
-| FR5 | 让用户控制范围和重点，如"只讲财务风险" |
-| FR6 | 支持 Web 和移动端 |
-
-### Non-functional requirements
-
-| 维度 | 目标 |
-| --- | --- |
-| **Scale** | 1,000 万活跃用户，2 PB 热存储，每天 100 万次音频请求 |
-| **Latency** | 首 token < 800ms；100 页 PDF < 30 秒；10 分钟音频 < 3 分钟 |
-| **Grounding** | 资料里没有的内容必须拒答 |
-| **Attribution** | 每个事实声明都有引用 |
-| **Privacy** | 用户 A 的资料绝不能被用户 B 检索到 |
-| **Cost** | 在推理质量与 long context 成本、音频成本之间取得平衡 |
-
-题目要求"每一句话"都有引用。实现时可以理解为**每个事实声明**：像"下面分三点说明"这种衔接句不需要来源。
 
 ## 四、规模与延迟估算
 

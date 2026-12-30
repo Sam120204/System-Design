@@ -12,6 +12,8 @@ content, the note structure, the diagrams and the final report.
 The essentials, also for small edits:
 
 - Understand and correct the content. Do not just reformat it.
+- Every design case states functional and non-functional requirements first, before the
+  architecture diagram.
 - Explain in simple Chinese and keep key technical terms in English.
 - Check facts and recompute numbers. Label estimates and invented examples as such.
 - Redraw screenshots as simple, coloured Excalidraw diagrams.

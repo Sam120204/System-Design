@@ -100,7 +100,29 @@ This approach means you want to coach the AI Agent to adapt / learn new knowledg
 
 ## 1. Requirements and scale
 
-Assume a documentation assistant that answers questions about product features, policies, troubleshooting and technical APIs. It supports multi-turn conversations, cites the original sources and escalates uncertain questions to a human or the official support channel.
+Assume a documentation assistant that answers questions about product features, policies, troubleshooting and technical APIs. State the requirements first, then size the system.
+
+### Functional requirements
+
+- Answer questions from approved sources, across multi-turn conversations.
+- Cite the original source for each factual answer.
+- Ingest websites, CSV files and PDFs, and pick up changes and deletions.
+- Say so when the evidence is missing, and escalate uncertain questions to a human or the official support channel.
+- Collect user feedback for evaluation and training.
+
+**Out of scope:** performing account actions, and answering questions unrelated to the product.
+
+### Non-functional requirements
+
+- **Quality:** answers are grounded in the sources, meeting the success target below.
+- **Latency:** stream the answer and meet the p90 targets below.
+- **Freshness:** changed sources reach the index within the windows below.
+- **Scalability:** absorb peak traffic and a growing source inventory.
+- **Availability:** 99.9% as a starting assumption. If generation fails, fall back to plain search results.
+- **Security:** use approved sources only, and treat retrieved text as data rather than instructions.
+- **Cost:** route simple questions to cheaper models and cache repeated ones.
+
+### Scale and targets
 
 | Dimension | Initial assumption |
 | --- | --- |

@@ -235,7 +235,7 @@ NLI 模型同样要用人工标注校准，中文资料尤其要单独测。
 
 > **Audio Overview**：NotebookLM 把来源生成一段两位主持人对谈的音频。
 
-**North Star 的取舍：** [总览笔记](NotebookLM%20system%20design.md#三目标指标与需求)用的是 **weekly engaged users**，这里用的是 **weekly active notebooks**。后者更贴近"资料越放越多"的逻辑，但用户把一个 notebook 拆成三个也会让它上涨，所以要和 weekly active users 一起看。面试时选一个并说明理由即可。
+**North Star 的取舍：** [总览笔记](NotebookLM%20system%20design.md#二需求目标与指标)用的是 **weekly engaged users**，这里用的是 **weekly active notebooks**。后者更贴近"资料越放越多"的逻辑，但用户把一个 notebook 拆成三个也会让它上涨，所以要和 weekly active users 一起看。面试时选一个并说明理由即可。
 
 ### 3.3 A/B test 设计
 

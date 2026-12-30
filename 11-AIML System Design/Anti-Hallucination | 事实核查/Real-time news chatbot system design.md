@@ -14,8 +14,8 @@
 ## 目录
 
 1. [题目](#一题目)
-2. [High-level Diagram](#二high-level-diagram)
-3. [Scope 与 Metrics](#三scope-与-metrics)
+2. [Scope、需求与 Metrics](#二scope需求与-metrics)
+3. [High-level Diagram](#三high-level-diagram)
 4. [Model vs System](#四model-vs-system)
 5. [Runtime：一次请求怎么走](#五runtime一次请求怎么走)
 6. [News Ingestion Pipeline](#六news-ingestion-pipeline)
@@ -40,7 +40,53 @@
 | **Chat**（像 Perplexity） | "央行昨天加息了吗？" | 先搜索，再回答，检查**自己写的**每句话 |
 | **Comment invocation**（像 Grok） | 在帖子下 @bot："这是真的吗？" | 检查**帖子里的**每个 claim |
 
-## 二、High-level Diagram
+## 二、Scope、需求与 Metrics
+
+**Scope：** comment invocation → claim extraction → evidence retrieval → verdict generation。
+
+先问面试官：支持哪些语言？要不要处理图片和视频？只在用户调用时回答，还是主动巡查？下面假设：**只在用户调用时回答**，支持文字和图片，视频为进阶。
+
+### Functional requirements
+
+| # | 需求 |
+| --- | --- |
+| FR1 | 两种入口：在 chat 里提问，或在帖子下 @bot |
+| FR2 | 自动补全上下文：原帖、thread、图片、发帖时间 |
+| FR3 | 把内容拆成 claims，搜索最新证据，不够就再搜 |
+| FR4 | 每条 claim 给出 verdict，包括 UNVERIFIABLE 和 OPINION |
+| FR5 | 回答带 inline citation，并注明信息截至什么时间 |
+| FR6 | 来源冲突或证据不足时如实说明 |
+| FR7 | 用户可以反馈和举报误判 |
+
+**Out of scope：** 主动巡查全站内容、自动删帖。
+
+### Non-functional requirements
+
+数字都是**假设**，需要和面试官确认。
+
+| 维度 | 目标 |
+| --- | --- |
+| **Factuality** | 宁可说"无法核实"，也不给谣言背书 |
+| **Freshness** | 突发新闻几分钟内可以搜到 |
+| **Latency** | 首字 1–3 秒，完整核查约 10–20 秒 |
+| **Scalability** | 能承受突发新闻的流量高峰，热门 claim 只核查一次 |
+| **Availability** | 99.9%；搜索不可用时明确告知，不凭记忆判断 |
+| **Safety** | 网页内容只当数据，防 prompt injection |
+| **Cost** | 限制每个请求的搜索轮数和 token |
+
+### Metrics
+
+| 类型 | Metric | 含义 |
+| --- | --- | --- |
+| **Primary** | **Resolution rate** | 可核查的 claim 中，有多少给出了有证据支持的明确结论 |
+| | **Net win rate** | SxS 中（赢 − 输）/ 总数，和上一版本或竞品比 |
+| **Guardrail** | **Non-factual response rate** | 含有至少一个事实错误的回答占比 |
+| | Citation accuracy | 引用是否真的支持那句话 |
+| | Latency、cost per request | 首字 1–3 秒，完整核查约 10–20 秒（假设） |
+
+**Resolution rate 不能单独看。** 只要系统敢乱下结论，它就会上升。所以必须和 non-factual response rate 一起看。
+
+## 三、High-level Diagram
 
 ![Fact-check agent 架构图](images/fact-check-agent.png)
 
@@ -76,22 +122,6 @@
 | 2. Verdict per claim | FALSE | 2. Source tagging | Net win rate |
 | 3. Synthesize overall verdict | PARTIALLY_TRUE | 3. Temporal context injection | Guardrail：non-factual response rate |
 | 4. Response with inline citations | UNVERIFIABLE / OPINION | 4. Post-generation verification | |
-
-## 三、Scope 与 Metrics
-
-**Scope：** comment invocation → claim extraction → evidence retrieval → verdict generation。
-
-先问面试官：支持哪些语言？要不要处理图片和视频？只在用户调用时回答，还是主动巡查？下面假设：**只在用户调用时回答**，支持文字和图片，视频为进阶。
-
-| 类型 | Metric | 含义 |
-| --- | --- | --- |
-| **Primary** | **Resolution rate** | 可核查的 claim 中，有多少给出了有证据支持的明确结论 |
-| | **Net win rate** | SxS 中（赢 − 输）/ 总数，和上一版本或竞品比 |
-| **Guardrail** | **Non-factual response rate** | 含有至少一个事实错误的回答占比 |
-| | Citation accuracy | 引用是否真的支持那句话 |
-| | Latency、cost per request | 首字 1–3 秒，完整核查约 10–20 秒（假设） |
-
-**Resolution rate 不能单独看。** 只要系统敢乱下结论，它就会上升。所以必须和 non-factual response rate 一起看。
 
 ## 四、Model vs System
 
@@ -705,7 +735,7 @@ RL 环境要用 **frozen search snapshot**。直接连真实网络，同一个�
 
 | 时间 | 内容 |
 | --- | --- |
-| 0–5 | Scope、metrics，拆分 model 和 system |
+| 0–5 | Functional / non-functional requirements、metrics，拆分 model 和 system |
 | 5–15 | Runtime 图 + 一个例子 |
 | 15–20 | News ingestion |
 | 20–28 | Evaluation：model vs system |
@@ -728,7 +758,7 @@ Design a chatbot that integrates real-time news and ensures factual accuracy usi
 | **Evals** | | |
 | Easy | What tasks should we evaluate? | [8.1](#81-评估什么任务) |
 | Medium | How would you construct the evaluation data? | [8.3](#83-怎么构建-eval-data) |
-| Medium | What metrics will you choose? | [三](#三scope-与-metrics)、[8.1](#81-评估什么任务) |
+| Medium | What metrics will you choose? | [三](#二scope需求与-metrics)、[8.1](#81-评估什么任务) |
 | Medium | What academic benchmarks are most relevant? | [8.4](#84-相关的-academic-benchmarks) |
 | Difficult | Evaluating the system vs the model? | [8.2](#82-model-eval-vs-system-eval) |
 | **Runtime** | | |
