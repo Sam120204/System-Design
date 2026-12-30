@@ -6,6 +6,7 @@
 
 - [Source-grounding](Source-grounding.md) — 引用为什么不等于没有幻觉，七种方案的实现、成本和组合方式。
 - [RAG vs Long Context](RAG%20vs%20Long%20Context.md) — 路由选择、来源矛盾、Speculative RAG 打分细节和 prompt injection 防御。
+- [Evaluation](Evaluation.md) — Offline / online eval、LLM Judge 校准、A/B test 和数据飞轮。
 
 **一句话概括：** 用户上传自己的资料，系统只依据这些资料回答问题并给出引用，还能把资料变成一段两位 AI 主持人的播客。核心是 **source grounding**：每句话都能追溯到原文的具体位置。
 
@@ -520,7 +521,7 @@ A/B test 看周活跃使用、音频完播率、引用点击率和用户反馈�
 
 ### Iteration
 
-图中 iteration 有两条线：指向 **RAG**（改解析、切分、重排），也指向 **agent loop**（改 prompt、规划、验证）。改完先跑 offline eval，通过后再上线。更多检索评测方法见 [RAG Eval](../FAQ%20LLM/RAG%20Eval.md)。
+图中 iteration 有两条线：指向 **RAG**（改解析、切分、重排），也指向 **agent loop**（改 prompt、规划、验证）。改完先跑 offline eval，通过后再上线。完整的评估设计见 [Evaluation 详解](Evaluation.md)，更多检索评测方法见 [RAG Eval](../FAQ%20LLM/RAG%20Eval.md)。
 
 ## 十一、隔离、存储与 GPU 调度
 
