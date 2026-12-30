@@ -7,6 +7,7 @@
 - [Real-time ingestion](Real-time%20ingestion.md) — 怎么抓得快、标对时间、识别旧闻新发，以及新旧信息冲突时听谁的。
 - [Training data](Training%20data.md) — SFT、preference 和 RL 数据长什么样，怎么合成、过滤、配比，以及怎么防止 temporal leakage。
 - [Post-training](Post-training.md) — SFT、DPO、PPO、GRPO 怎么选，agent RL、reward 设计和 reward hacking。
+- [Agent eval](Agent%20eval.md) — 三层 eval、frozen vs live search、dynamic rubric、claim-level check 和 launch gate。
 
 **一句话概括：** LLM 不靠记忆回答新闻。它把问题拆成一条条 atomic claim，用 search 找证据，逐条判断，再写出带 citation 的回答。整个题目分成两半：**model**（会规划、会搜索、会引用、会说不知道）和 **system**（找得到新鲜、可信的证据）。
 
@@ -358,6 +359,8 @@ Rules:
 
 ## 八、Evaluation
 
+完整做法见 [Agent eval 详解](Agent%20eval.md)，这里是要点。
+
 ### 8.1 评估什么任务？
 
 | 任务 | Metric |
@@ -676,6 +679,10 @@ RL 环境要用 **frozen search snapshot**。直接连真实网络，同一个�
 **问：设计一个实时、准确的新闻 chatbot。**
 
 > 我先把问题拆成 **model** 和 **system**。Runtime 上，orchestrator 先补全上下文，把内容拆成 atomic claims，每条 claim 走 verification loop：model 发出 tool call，system 执行 web search，证据不够就再搜。同一 event 有很多 sources 时，用 **temporal reasoning** 按 `event_time` 排序，区分"更新"和"真正的冲突"。每条给出 verdict，最后写带 inline citation 的回答，发布前再做 final check。数据侧，news ingestion pipeline 持续抓取、dedup，标注时间和来源，进入 hot index。Model 侧先做 prompt + RAG baseline，再用 SFT 学格式，DPO 学偏好，online RL 学多步搜索，答错的惩罚要大于说不知道。Evaluation 分开看 model 和 system，primary metrics 是 resolution rate 和 net win rate，guardrail 是 non-factual response rate。
+
+**问：怎么 evaluate 这个 agent？**
+
+> 分三层。Component eval 看每一步，用来定位问题；end-to-end eval 用 claim-level check、LLM Judge 和 human SxS 看最终回答；online eval 看误判举报和 A/B test。比较版本用 frozen search，评估真实表现用 live search。更多见 [Agent eval 面试速答](Agent%20eval.md#九面试速答)。
 
 **问：Post-training pipeline 怎么设计？**
 
