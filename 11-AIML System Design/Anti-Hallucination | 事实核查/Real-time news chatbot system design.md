@@ -6,6 +6,7 @@
 
 - [Real-time ingestion](Real-time%20ingestion.md) — 怎么抓得快、标对时间、识别旧闻新发，以及新旧信息冲突时听谁的。
 - [Training data](Training%20data.md) — SFT、preference 和 RL 数据长什么样，怎么合成、过滤、配比，以及怎么防止 temporal leakage。
+- [Post-training](Post-training.md) — SFT、DPO、PPO、GRPO 怎么选，agent RL、reward 设计和 reward hacking。
 
 **一句话概括：** LLM 不靠记忆回答新闻。它把问题拆成一条条 atomic claim，用 search 找证据，逐条判断，再写出带 citation 的回答。整个题目分成两半：**model**（会规划、会搜索、会引用、会说不知道）和 **system**（找得到新鲜、可信的证据）。
 
@@ -523,6 +524,8 @@ RL 的 mix 不一样：
 
 可编辑源文件：[post-training.excalidraw](images/post-training.excalidraw)
 
+完整做法见 [Post-training 详解](Post-training.md)，这里是要点。
+
 ### 10.1 Overall pipeline
 
 | 阶段 | 学什么 | 什么时候做 |
@@ -573,7 +576,7 @@ RL 环境要用 **frozen search snapshot**。直接连真实网络，同一个�
 
 ### 10.4 怎么让 model 更好地利用 external context？
 
-1. **训练时混入 distractors**：正确文档和无关文档一起给，学会忽略噪声（[RAFT](https://arxiv.org/abs/2403.10131) 的思路）。
+1. **训练时混入 distractors**：正确文档和无关文档一起给，学会忽略噪声（[Retrieval Augmented Fine Tuning](https://arxiv.org/abs/2403.10131) 的思路）。
 2. **Counterfactual context**：证据和 model 的记忆冲突时，学会以证据为准。
 3. **缺少答案的 context**：学会说"证据不足"。
 4. **打乱位置**：正确证据随机放在开头、中间、结尾，减轻 lost in the middle。

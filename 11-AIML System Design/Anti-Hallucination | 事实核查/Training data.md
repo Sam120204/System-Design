@@ -123,7 +123,7 @@ grader        每条 claim 判对得分；把 FALSE 判成 TRUE 重罚；
 - **Key evidence 不要写死一个 URL。** 找到另一个同等可靠的一手来源，也应该得分。
 - 观点类没有标准答案，只能靠 reward model 或 LLM Judge。
 
-Reward 怎么设计、怎么防 reward hacking，见 [Post-training](Real-time%20news%20chatbot%20system%20design.md#105-reward-shaping-与-reward-hacking)。
+Reward 怎么设计、怎么防 reward hacking，见 [Post-training](Post-training.md#五reward-设计)。
 
 ## 三、数据从哪来
 
@@ -204,7 +204,7 @@ RL 的数据是 prompts，所以配的是题目：
 
 - **按难度筛选。** 用当前 model 对每题采样几次，留下**有时对、有时错**的。全对或全错时，reward 没有差别，学不到东西。
 - **难度会变。** 现在全错的题先存起来，model 变强后再拿出来；全对的留少量，防止退步。
-- **Verdict 均衡**，理由同上。
+- **TRUE 和 FALSE 均衡，UNVERIFIABLE 占 10%–20%。** 三类完全均分时，model 永远说"无法核实"也能拿正分，计算见 [分值决定行为](Post-training.md#54--分值决定行为)。
 - **控制 Judge 打分的比例。** 有 gold label 的 reward 可靠；靠 Judge 的更容易被 reward hacking。
 - **保留 general 和 safety prompts。**
 - **定期刷新。** 用 frozen snapshot 的老题，label 不会过期；但话题会过时，要补充新题。
