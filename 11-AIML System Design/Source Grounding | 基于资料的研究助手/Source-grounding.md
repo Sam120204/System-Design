@@ -85,13 +85,13 @@
 
 可编辑源文件：[source-grounding-pipeline.excalidraw](images/source-grounding-pipeline.excalidraw)
 
-**实线是每个请求都走的主路径，成本低。虚线是按需触发的修复和审计。**
+**实线是每个请求都走的主路径，成本低。虚线是按需触发的修复和审计。** 黄色高亮的是 **tool call**：数字由 LLM 抽取，计算由代码工具执行，LLM 不自己算。
 
 | 环节 | 做法 | 对应方案 |
 | --- | --- | --- |
 | **意图理解** | 规则优先，LLM 兜底，输出合法 JSON | 方案三 |
 | **检索 + 生成** | Hybrid search + 重排 + grounding prompt | 方案一 |
-| **抽取 + 计算** | 抽出带来源的数字，由代码计算 | 方案二 |
+| **抽取 + 计算（tool call）** | LLM 抽出带来源的数字，再调用代码工具计算 | 方案二 |
 | **校验** | 规则查数字和实体，NLI 查语义 | 方案二、四 |
 | **修复 / 审计** | Verifier 复核；CoVe、Self-Consistency 出修正稿 | 方案五、六、七 |
 
@@ -195,7 +195,8 @@ User:
    [{"year": 2023, "value": 110, "unit": "亿元", "source": "S1"},
     {"year": 2024, "value": 120, "unit": "亿元", "source": "S2"}]
 
-3. 代码计算（不经过 LLM）
+3. 代码计算（tool call，不由 LLM 心算）
+   yoy_growth(current=120, previous=110)
    (120 − 110) / 110 ≈ 9.1%
 
 4. 组织语言（LLM）
