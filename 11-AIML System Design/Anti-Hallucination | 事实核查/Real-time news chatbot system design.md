@@ -5,6 +5,7 @@
 ## 专题笔记
 
 - [Real-time ingestion](Real-time%20ingestion.md) — 怎么抓得快、标对时间、识别旧闻新发，以及新旧信息冲突时听谁的。
+- [Training data](Training%20data.md) — SFT、preference 和 RL 数据长什么样，怎么合成、过滤、配比，以及怎么防止 temporal leakage。
 
 **一句话概括：** LLM 不靠记忆回答新闻。它把问题拆成一条条 atomic claim，用 search 找证据，逐条判断，再写出带 citation 的回答。整个题目分成两半：**model**（会规划、会搜索、会引用、会说不知道）和 **system**（找得到新鲜、可信的证据）。
 
@@ -426,6 +427,8 @@ Auto eval 筛掉明显变差的版本 → human SxS 算 net win rate → 小流�
 
 ## 九、Training Data
 
+完整做法见 [Training data 详解](Training%20data.md)，这里是要点。
+
 **先说清楚：不要靠训练让 model 记住新闻。** 新闻每小时都在变，训练追不上。训练的目标是**技能**：怎么搜、怎么读、怎么引用、什么时候承认不知道。
 
 ### 9.1 SFT 和 RL 的数据长什么样？
@@ -458,7 +461,7 @@ Auto eval 筛掉明显变差的版本 → human SxS 算 net win rate → 小流�
 
 ### 9.2 Data mix 怎么选？
 
-作为起点（比例是我的假设，要用 ablation 调整）：
+作为起点（比例是我的假设，要用 ablation 调整）。这里假设从**已经 post-trained 的 chat model** 开始；如果从 base model 开始，general data 要提高到约一半：
 
 | SFT 类别 | 占比 | 目的 |
 | --- | --- | --- |
@@ -509,7 +512,7 @@ RL 的 mix 不一样：
 | --- | --- |
 | Test set | 1k–2k |
 | SFT 种子示范 | 2k–5k，再用 synthetic 扩展到 30k–100k |
-| Preference pairs | 5k–20k |
+| Preference pairs（DPO） | 5k–20k；训练通用 reward model 需要几万到几十万 |
 | Judge calibration | 每个版本 500 左右 |
 
 面试时重点讲**怎么决定停下来**：画 learning curve，数据翻倍而 eval 几乎不涨，就停止标注，转去补最弱的类别。用 **active learning** 优先标注 model 不确定、或多个 Judge 意见不一的样本。
