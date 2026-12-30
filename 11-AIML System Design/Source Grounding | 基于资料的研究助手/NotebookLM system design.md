@@ -8,6 +8,8 @@
 - [RAG vs Long Context](RAG%20vs%20Long%20Context.md) — 路由选择、来源矛盾、Speculative RAG 打分细节和 prompt injection 防御。
 - [Evaluation](Evaluation.md) — Offline / online eval、LLM Judge 校准、A/B test 和 data flywheel。
 
+**相关案例：** [Daily Briefing](Daily%20Briefing%20system%20design.md) — 每天为每位用户生成一期私人播客，重点是 TTS 成本、共享音频和早高峰。
+
 **一句话概括：** 用户上传自己的资料，系统只依据这些资料回答问题并给出引用，还能把资料变成一段两位 AI 主持人的播客。核心是 **source grounding**：每句话都能追溯到原文的具体位置。
 
 ## 目录

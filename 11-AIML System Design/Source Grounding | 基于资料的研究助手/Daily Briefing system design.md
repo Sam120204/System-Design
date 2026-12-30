@@ -1,5 +1,7 @@
 # Design Daily Briefing（生成式 AI 社交播客）
 
+[返回 NotebookLM 案例总览](NotebookLM%20system%20design.md)
+
 *Meta*
 
 **一句话概括：** 每天为每位用户合成一期约 10 分钟的私人播客，把 News Feed 变成 News Broadcast。核心是**把节目切成 block**：公共新闻只生成一次、所有人复用；个人内容提前生成开头，剩下的边听边生成。
@@ -419,7 +421,7 @@ opening（个人）→ friends（个人）→ latest update（个人）→ news_
 
 > **NLI**（Natural Language Inference）：判断一段原文是否支持一句话。
 
-图片说明如果是模型自动生成的，本身就可能出错，不能当成确定的事实。更多做法见 [Source-grounding](../Source%20Grounding%20%7C%20基于资料的研究助手/Source-grounding.md)。
+图片说明如果是模型自动生成的，本身就可能出错，不能当成确定的事实。更多做法见 [Source-grounding](Source-grounding.md)。
 
 ### 11.3 安全
 
@@ -440,7 +442,7 @@ opening（个人）→ friends（个人）→ latest update（个人）→ news_
 
 Test set 要特意包含：分手、失业、去世、讽刺、多语言、同名好友、只有图片的帖子、带恶意指令的帖子。
 
-**Feedback loop：** 每个 block 提供"这段有误"按钮。`source_ids` 能帮助快速判断是抽取、写稿还是发音的问题。确认后加入 test set；用于训练需要用户授权，并和 test set 分开。完整方法见 [Evaluation](../Source%20Grounding%20%7C%20基于资料的研究助手/Evaluation.md)。
+**Feedback loop：** 每个 block 提供"这段有误"按钮。`source_ids` 能帮助快速判断是抽取、写稿还是发音的问题。确认后加入 test set；用于训练需要用户授权，并和 test set 分开。完整方法见 [Evaluation](Evaluation.md)。
 
 ## 十三、常见追问
 
