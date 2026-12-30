@@ -380,11 +380,49 @@ Output JSON only. Give a one-sentence reason before each result:
 
 ## 十、面试速答
 
-**问：Training data 怎么构建？**
+先分清两个容易混在一起的问题：
 
-> 训练的是核查技能，不是新闻内容。**SFT** 用完整的 trajectory，包含多轮搜索和 noisy results，只对 model 生成的部分算 loss。**Preference data** 是同一个 prompt 的一好一坏，风格接近，差别只在信哪个来源、判得对不对。**RL** 只给 prompt、gold label 和 grader。数据主要靠 teacher 和当前 model 生成，经过 rules、gold label、Judge 过滤；human 负责 guideline、test set、calibration 和难样本。Data mix 从真实流量开始，按 eval 短板调整，verdict 保持均衡。
+| 问题 | 问的是什么 |
+| --- | --- |
+| **Post-training pipeline 怎么设计？** | 用什么**方法**训练，按什么顺序 |
+| **Training data 怎么构建？** | 每种方法要喂什么**数据**，数据从哪来、怎么保证质量 |
 
-**常见追问：**
+### 问：Post-training pipeline 怎么设计？
+
+> 先用 **prompt + search** 做 baseline。不够好再做 post-training：**SFT** 学格式和流程，**DPO** 学偏好，**online RL** 学多步搜索和什么时候该说不知道。每一步都要通过 eval 才进入下一步，不一定三步都做。
+
+### 问：Training data 怎么构建？
+
+**30 秒版：**
+
+> 分六步：收集 prompts，标 gold label，生成候选，检查过滤，做成三种格式，再按 eval 补短板。SFT 要完整 trajectory，DPO 要一好一坏的 pair，RL 只要 prompt、gold label 和 grader。Human 负责标准、难样本和 test set，其余主要靠 synthetic。
+
+**2 分钟具体版**（数量是量级估计，用 A 市自来水举例）：
+
+| 步骤 | 具体怎么做 | 例子 |
+| --- | --- | --- |
+| **1. 收集 prompts** | 从真实核查请求采样，脱敏，按 topic 和 verdict 分层；再补旧闻新发、改数字等 adversarial 样本 | "A 市自来水超标 10 倍，这是真的吗？" |
+| **2. 标 gold label** | 拆 claims，每条标 verdict 和关键证据；同时保存当时的 search snapshot | 超标 10 倍 → FALSE，证据是水务局通报 |
+| **3. 生成候选** | Teacher model 和当前 model 带 search 各跑几次，每题 10–20 条 trajectory | 有的信通报，有的信自媒体 |
+| **4. 检查过滤** | Rules 查格式和 URL → 比对 gold label → LLM Judge 查 citation 和时效 → human 抽检 | 判成 TRUE 的，不能进 SFT |
+| **5. 做成三种数据** | 见下表 | |
+| **6. 补短板** | 看 eval 哪类最弱，就补哪类，每次只改一处 | 旧闻新发判错多，就补这一类 |
+
+**同一道题，怎么变成三种数据：**
+
+| 数据 | 从第 3、4 步拿什么 | 这道题的样本 | 起步数量 |
+| --- | --- | --- | --- |
+| **SFT** | 一条判对、citation 正确的完整 trajectory | 搜通报 → 排除旧报告 → 再搜停水范围 → PARTIALLY_TRUE | 几千条种子，用 synthetic 扩到几万 |
+| **DPO** | 一条对的 + 一条**看起来可信但判错**的，长度和风格接近 | Chosen 信通报；rejected 信自媒体的"10 倍" | 几千到几万对 |
+| **RL** | 不拿回答，只留题目、snapshot 和 gold label | Model 自己搜，判对 +1，不知道 0，把 FALSE 判成 TRUE 重罚 | 几千到几万题，选 model 有时对有时错的 |
+
+**最后主动说三个坑：**
+
+1. **Temporal leakage**：只能用请求发出之前的证据；train / test 按 event 拆分。
+2. **Verdict 不均衡**：FALSE 太多，model 会什么都判假。所以也要有 TRUE、UNVERIFIABLE 和 OPINION。
+3. **Style bias**：chosen 总是更长，model 就只学会写长。
+
+### 常见追问
 
 - **怎么防止数据泄漏答案？** Frozen snapshot + evidence cutoff，训练用 `verdict_at_cutoff`；train / test 按 event 拆分。
 - **为什么要在训练数据里放错误的搜索结果？** 真实搜索就是 noisy 的。全是干净结果，model 学不会筛选。

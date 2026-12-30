@@ -533,7 +533,10 @@ RL 的 mix 不一样：
 | **3. Online RL** | 多步搜索、何时停、何时放弃 | 有可靠 grader 和 search 环境后 |
 | **4. Eval gate** | Model eval + system eval + safety | 每次 launch 前 |
 
-不一定每步都要做。SFT 已经够好，就不必上 RL。
+**面试可以直接这样说：**
+
+> 先用 **prompt + search** 做 baseline。不够好再做 post-training：**SFT** 学格式和流程，**DPO** 学偏好，**online RL** 学多步搜索和什么时候该说不知道。每一步都要通过 eval 才进入下一步，不一定三步都做。
+
 
 ### 10.2 SFT vs RL
 
@@ -670,6 +673,14 @@ RL 环境要用 **frozen search snapshot**。直接连真实网络，同一个�
 **问：设计一个实时、准确的新闻 chatbot。**
 
 > 我先把问题拆成 **model** 和 **system**。Runtime 上，orchestrator 先补全上下文，把内容拆成 atomic claims，每条 claim 走 verification loop：model 发出 tool call，system 执行 web search，证据不够就再搜。同一 event 有很多 sources 时，用 **temporal reasoning** 按 `event_time` 排序，区分"更新"和"真正的冲突"。每条给出 verdict，最后写带 inline citation 的回答，发布前再做 final check。数据侧，news ingestion pipeline 持续抓取、dedup，标注时间和来源，进入 hot index。Model 侧先做 prompt + RAG baseline，再用 SFT 学格式，DPO 学偏好，online RL 学多步搜索，答错的惩罚要大于说不知道。Evaluation 分开看 model 和 system，primary metrics 是 resolution rate 和 net win rate，guardrail 是 non-factual response rate。
+
+**问：Post-training pipeline 怎么设计？**
+
+> 先用 **prompt + search** 做 baseline。不够好再做 post-training：**SFT** 学格式和流程，**DPO** 学偏好，**online RL** 学多步搜索和什么时候该说不知道。每一步都要通过 eval 才进入下一步，不一定三步都做。
+
+**问：Training data 怎么构建？**
+
+> 分六步：收集真实 prompts，标 gold label，生成候选 trajectory，用 rules、gold label 和 Judge 过滤，做成 SFT、DPO、RL 三种格式，再按 eval 补短板。具体例子和数量见 [Training data 面试速答](Training%20data.md#十面试速答)。
 
 **问：很多 event sources 说法不一，怎么办？**
 
