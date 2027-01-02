@@ -19,7 +19,7 @@ diagram, links, push, short report. Ask only if the target or the request is tru
 3. **Verify.** Look up every paper, product limit or API you cite. Recompute every number,
    including sums and percentages. Try the design on edge cases, e.g. for a reward table,
    compute what a lazy policy would score.
-4. **Draw** one diagram if it helps (see Diagrams). View the PNG before using it.
+4. **Draw** the diagrams that help (see Diagrams). View the PNG before using it.
 5. **Write** the note (see Structure).
 6. **Connect it.** Add it to the overview's `专题笔记` list, link back, and fix any
    sentence or number in sibling notes that now disagrees.
@@ -71,6 +71,20 @@ A deep-dive note that belongs to a case links to its overview instead of repeati
   metrics, estimates and design in the rest of the note.
 - Close with the main tension, e.g. more searches are more accurate but slower.
 - Start the 45-minute plan with requirements.
+
+### Easy on the eyes
+
+The user finds long notes tiring. Show first, explain second.
+
+- **One small coloured Excalidraw picture per idea.** When comparing patterns or options, give
+  each its own picture (3 to 7 boxes), then one line each for **优点**, **缺点** and where this
+  case uses it. Do not put them in one wide table.
+- Redraw the user's plain-text flow charts (`User -> Router -> Agent`, `├──` trees) this way.
+  Never replace a flow chart with a table or a paragraph.
+- Show small pictures at their natural size: `<img src="images/x.png" alt="…" width="620">`.
+- Aim for under 200 visible lines in a deep-dive note. Tables have at most 3 columns and short cells.
+- Put prompts, model lists and other reference material in `<details>` so they stay folded.
+- Say each point once. Cut side remarks that would not help in an interview.
 
 ## Language
 
