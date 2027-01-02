@@ -89,9 +89,22 @@
 
 ### LangGraph vs Temporal
 
+**LangGraph 管 agent 怎么思考，Temporal 保证事情一定做完。** 最大的区别是崩溃以后谁来恢复：
 
-- **LangGraph**：适合 LLM 推理多、经常改的流程。
-- **Temporal**：适合预订和支付，自带重试、定时和崩溃恢复。
+<img src="images/crash-recovery.png" alt="崩溃恢复对比" width="680">
+
+| | LangGraph | Temporal |
+| --- | --- | --- |
+| **用来做什么** | Agent 流程：循环、调工具、分派、memory | Durable execution：重试、超时、跨服务流程 |
+| **怎么写** | `StateGraph`：节点 + 边 + 有类型的 state | Workflow（固定逻辑）+ Activity（调外部） |
+| **崩溃恢复** | 每步存 checkpoint，**你的 app 要重新调用** | 记录 event history，**其他 Worker 自动接手** |
+| **等用户** | `interrupt()` → `Command(resume=...)` | Signal / Update，自带 timer，可等几个月 |
+| **语言** | Python、JS/TS | Python、TS、Go、Java、.NET、PHP、Ruby、Rust |
+| **运维** | 轻：一个库 + 数据库 | 重：Temporal Server 或 Cloud + Worker |
+
+- **两边都会重跑没完成的那一步**，所以下单必须带 idempotency key。
+- **Temporal 里，LLM 和 API 调用要放进 Activity**，因为 Workflow 恢复时会重放，逻辑必须每次一样。
+- **Trip Planner：** LangGraph 做规划，Temporal 做等待、预订和支付。MVP 可以先只用一个。
 
 ## 四、Sub-agents
 
@@ -233,6 +246,10 @@ Output an empty list if there are no problems. Do not rewrite the itinerary.
 **问：怎么等用户确认？**
 
 > 用 interrupt 存下 state，真正停住。用户点击后恢复，重新查价再下单。
+
+**问：LangGraph 和 Temporal 怎么选？**
+
+> LangGraph 适合 LLM 推理多的 agent 流程，很轻，但崩溃后要自己触发恢复。Temporal 会自动接手，适合预订和支付，代价是要多运维一套系统。我会用 LangGraph 做规划，Temporal 做交易。
 
 **问：机票订好了，酒店失败怎么办？**
 
