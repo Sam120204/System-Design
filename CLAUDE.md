@@ -11,12 +11,15 @@ content, the note structure, the diagrams and the final report.
 
 The essentials, also for small edits:
 
+- **Pictures first, few words, in every note.** One small coloured Excalidraw picture per key
+  idea with a few short bullets, under 200 visible lines, small tables, and reference material
+  folded in `<details>`. Model: `11-AIML System Design/Multi-Agent/Orchestration.md`.
 - Understand and correct the content. Do not just reformat it.
 - Every design case states functional and non-functional requirements first, before the
   architecture diagram.
 - Explain in simple Chinese and keep key technical terms in English.
 - Check facts and recompute numbers. Label estimates and invented examples as such.
-- Redraw screenshots as simple, coloured Excalidraw diagrams.
+- Redraw screenshots and plain-text flow charts as simple, coloured Excalidraw diagrams.
 - When a fact or number changes, update the other notes that repeat it.
 
 Some notes in folders 01–10 are in English. Keep the language a note already uses.

@@ -1,6 +1,6 @@
 ---
 name: interview-notes
-description: Turn pasted system design or AI/ML interview notes (Chinese or English, often with an Excalidraw screenshot) into a polished Chinese study note in this repo, with corrected facts, a simple coloured diagram and interview-ready answers, then push it. Use whenever the user pastes raw notes, says "next", "continue", "继续" or "XX 详解", shares a design screenshot, or asks to add to, clarify, highlight or redraw an existing note.
+description: Turn pasted system design or AI/ML interview notes (Chinese or English, often with an Excalidraw screenshot) into a polished Chinese study note in this repo, short and picture-first, with corrected facts, small coloured diagrams and interview-ready answers, then push it. Use whenever the user pastes raw notes, says "next", "continue", "继续" or "XX 详解", shares a design screenshot, or asks to add to, clarify, shorten (精简), highlight or redraw an existing note.
 ---
 
 # Interview notes
@@ -8,6 +8,25 @@ description: Turn pasted system design or AI/ML interview notes (Chinese or Engl
 The user pastes raw notes. They want them **understood, corrected and made easy to
 say out loud in an interview**, not reformatted. Do the whole job in one go: note,
 diagram, links, push, short report. Ask only if the target or the request is truly unclear.
+
+## The required style: pictures first, few words
+
+The user finds long notes tiring. This applies to **every** note, overview and deep dive, and
+wins over any other rule here. Use `11-AIML System Design/Multi-Agent/Orchestration.md` (deep
+dive) and `Trip Planner Agent.md` beside it (design case) as the models.
+
+- **Under 200 visible lines** (folded text does not count), however long the pasted text is.
+- **One small coloured Excalidraw picture per key idea**, then 2 to 4 short bullets. When
+  comparing patterns or options, give each its own picture, then one line each for **优点**,
+  **缺点** and where this case uses it. Do not put them in one wide table.
+- **Redraw the user's plain-text flow charts** (`User -> Router -> Agent`, `├──` trees) as
+  Excalidraw. Never replace a flow chart with a table or a paragraph.
+- **Tables**: at most 3 columns, a few words per cell.
+- **Fold reference material** in `<details>` at the end or after its section: prompts, JSON,
+  model lists, capacity estimates, questions to ask the interviewer.
+- Say each point once. Cut side remarks that would not help in an interview.
+
+If an older note is long, do not rewrite it unasked. Offer to, or do it when the user says so.
 
 ## Workflow
 
@@ -20,7 +39,7 @@ diagram, links, push, short report. Ask only if the target or the request is tru
    including sums and percentages. Try the design on edge cases, e.g. for a reward table,
    compute what a lazy policy would score.
 4. **Draw** the diagrams that help (see Diagrams). View the PNG before using it.
-5. **Write** the note (see Structure).
+5. **Write** the note (see Structure), then count the visible lines and cut if it is over.
 6. **Connect it.** Add it to the overview's `专题笔记` list, link back, and fix any
    sentence or number in sibling notes that now disagrees.
 7. **Commit and push** as `CLAUDE.md` says, then run the link check:
@@ -29,8 +48,8 @@ diagram, links, push, short report. Ask only if the target or the request is tru
 
 ## Review the content
 
-Cover every point in the source unless it is wrong or cannot be supported. If you drop
-something, say so in the report. Look for:
+Consider every point in the source. Keep the ones that help an interview answer, fold
+reference material, and say in the report what you dropped. Look for:
 
 - **Contradictions** with the other notes, or within the pasted text.
 - **Claims stated too strongly**, such as "X is always better". Soften them, or say what decides it.
@@ -48,12 +67,11 @@ Adapt this to the topic; short notes need less.
 2. One small **running example**, reused in every section. Mark invented ones 虚构.
 3. `## 目录` with working anchors.
 4. **Requirements first**, in every design case, before the diagram (see below).
-5. Numbered sections. Lead with the point, then the reason. Use tables for comparisons and
-   short bullets for steps. Define a new term in one line, in a `>` quote, where it first appears.
+5. Numbered sections. Lead with the point, then the reason. Use short
+   bullets. Define a new term in one line, in a `>` quote, where it first appears.
 6. `⭐` in the heading or `> [!IMPORTANT]` for the one or two ideas that matter most.
 7. **面试速答**: the main questions with answers of about 30 seconds, written as speech.
-   Add a concrete 2-minute version when the question is broad. End with 常见追问,
-   one or two sentences each.
+   About 4 to 6 questions, 2 to 4 sentences each.
 
 ### Requirements in a design case
 
@@ -62,29 +80,15 @@ right after the question, before metrics, estimates and the architecture diagram
 order the user presents in an interview. Add them even if the pasted notes leave them out.
 A deep-dive note that belongs to a case links to its overview instead of repeating them.
 
-- **Functional**: 4 to 7 things the user or system can do, as a numbered table (`FR1`…) with a
-  short example where it helps. End with **Out of scope**.
-- **Non-functional**: the dimensions that shape this design, each with a target. Consider
+- **Functional**: 4 to 7 things the user or system can do, as a numbered list, one line
+  each. End with **Out of scope**.
+- **Non-functional**: the dimensions that shape this design, each with a target, in a
+  two-column table. Consider
   latency (with a percentile), scale, availability and fallback, freshness, consistency,
   privacy and safety, and cost. For AI cases, always include factuality or quality.
 - Label numbers that the question did not give as 假设, and keep them consistent with the
   metrics, estimates and design in the rest of the note.
 - Close with the main tension, e.g. more searches are more accurate but slower.
-- Start the 45-minute plan with requirements.
-
-### Easy on the eyes
-
-The user finds long notes tiring. Show first, explain second.
-
-- **One small coloured Excalidraw picture per idea.** When comparing patterns or options, give
-  each its own picture (3 to 7 boxes), then one line each for **优点**, **缺点** and where this
-  case uses it. Do not put them in one wide table.
-- Redraw the user's plain-text flow charts (`User -> Router -> Agent`, `├──` trees) this way.
-  Never replace a flow chart with a table or a paragraph.
-- Show small pictures at their natural size: `<img src="images/x.png" alt="…" width="620">`.
-- Aim for under 200 visible lines in a deep-dive note. Tables have at most 3 columns and short cells.
-- Put prompts, model lists and other reference material in `<details>` so they stay folded.
-- Say each point once. Cut side remarks that would not help in an interview.
 
 ## Language
 
@@ -98,7 +102,8 @@ The user finds long notes tiring. Show first, explain second.
 ## Diagrams
 
 The style is Excalidraw, hand drawn, **coloured**, and simple enough to redraw on a
-whiteboard: about 8 to 12 boxes, one main flow from left to right.
+whiteboard, with one main flow from left to right. An idea picture has 3 to 7 boxes; the one
+architecture picture has about 8 to 12.
 
 - Redraw the user's screenshot in this style. Do not embed the screenshot.
 - Labels are short, plain **English** (the font has no Chinese glyphs). At most 3 lines a box.
@@ -114,8 +119,11 @@ node .claude/skills/interview-notes/scripts/draw.js <spec.js> "<case folder>/ima
 
 It writes `<name>.png` and an editable `<name>.excalidraw`, and exits with an error if a
 label wraps or overflows. It cannot see crossing arrows or text on top of lines, so **open
-the PNG and look**. In the note, embed the PNG, link the `.excalidraw` as 可编辑源文件, and
-add a one-line 读图.
+the PNG and look**. In the note:
+
+- Small picture: `<img src="images/x.png" alt="…" width="620">`, so it is not stretched.
+- Architecture picture: full width, with a one-line 读图.
+- Say once, at the end, that the editable `.excalidraw` files are in `images`.
 
 ## Report
 
