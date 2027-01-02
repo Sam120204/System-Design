@@ -6,6 +6,7 @@
 
 ## 专题笔记
 
+- [Orchestration](Orchestration.md)：模式选择、stateful graph、每个 agent 的 prompt 和工具、RAG
 - [模型推理](模型推理.md)：planner 用的 reasoning model 是怎么训练出来的
 
 ## 目录
@@ -127,6 +128,8 @@
 **代价：** token 更多、系统更复杂、更难 debug。Anthropic 报告它的 multi-agent research 系统[用量约为普通聊天的 15 倍](https://www.anthropic.com/engineering/multi-agent-research-system)。[另一项研究](https://arxiv.org/abs/2503.13657)也发现，multi-agent 在常见 benchmark 上的提升往往很小。所以要和 single agent 做对比实验，**收益大于成本才用**。
 
 ### 五种 orchestration 模式
+
+Single agent 是 baseline，不算在内。每种模式的优缺点和实现细节见 [Orchestration](Orchestration.md)。
 
 | 模式 | 怎么工作 | 适合 |
 | --- | --- | --- |
@@ -373,7 +376,8 @@ Agent 只**提供候选**，不做最终决定。由 solver 一次比较所有�
 2. 系统记录确认的**具体内容**：哪个航班、什么价格、退改规则。
 3. 重新查价。
    - 没变：继续。
-   - **涨价或规则变了：重新确认。** 之前的确认作废。
+   - **涨价或规则变了：重新确认。** 之前的确认作废。唯一的例外是用户确认时明确同意了金额上限，例如"最高 $1,500"。
+   - **售罄**：回到搜索，重新校验和确认。
 4. Booking service 用 PII token 取出护照信息，直接发给供应商。
 5. 保存确认号，更新 state。
 
